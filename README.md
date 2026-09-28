@@ -1,2 +1,0 @@
-# ifj-projekt
-pokus!!
