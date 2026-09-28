@@ -1,0 +1,12 @@
+# Přeložené binárky a objektové soubory
+ifj26
+*.o
+
+# Dočasné soubory editorů a IDE
+.vscode/
+.idea/
+*.swp
+
+# Archivy
+*.zip
+*.tar.gz
