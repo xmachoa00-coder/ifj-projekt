@@ -20,3 +20,5 @@ Generator - Marie
 dokumentace - doxygen --> overleaf , kazdy pro svou cast, na konci sjednotit (Diagram automatu - lexer) - Petra
 testy - kazdy pro svou cast
 Makefile - Jery 
+
+PRIDAT LICENCI K PROJEKTU
