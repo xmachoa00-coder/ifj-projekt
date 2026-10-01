@@ -13,10 +13,10 @@ Generator - Marie
   16.10. - implementovat do generatoru vestavene funkce
   6.11. - hotovy generator
 
-12.11. - comlet hotovo
+12.11. - complet hotovo
 19.11 - zkusebni odevzdani 
 27.11. - FINAL FINAL ODEVZDANI
 
-dokumentace - doxygen, kazdy pro svou cast, na konci sjednotit (Diagram automatu - lexer) - Petra
+dokumentace - doxygen --> overleaf , kazdy pro svou cast, na konci sjednotit (Diagram automatu - lexer) - Petra
 testy - kazdy pro svou cast
 Makefile - Jery 
