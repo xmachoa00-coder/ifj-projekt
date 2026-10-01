@@ -13,11 +13,23 @@ $(TARGET): $(OBJS)
 
 src/%.o: src/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
+
 check:
 	cppcheck --enable=all --suppress=missingIncludeSystem src/
 	clang-tidy src/*.c -- $(CFLAGS)
 
+build-check:
+	
+
 clean:
 	rm -f src/*.o $(TARGET)
 
-.PHONY: build check clean
+format:
+	clang-format -i src/*.c src/*.h
+
+format-check:
+	clang-format --dry-run --Werror src/*.c src/*.h
+
+
+.PHONY: build check clean format format-check
+
