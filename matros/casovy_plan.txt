@@ -17,6 +17,6 @@ Generator - Marie
 19.11 - zkusebni odevzdani 
 27.11. - FINAL FINAL ODEVZDANI
 
-dokumentace - doxygen, kazdy pro svou cast, na konci sjednotit (Diagram automatu - lexer)
+dokumentace - doxygen, kazdy pro svou cast, na konci sjednotit (Diagram automatu - lexer) - Petra
 testy - kazdy pro svou cast
 Makefile - Jery 
