@@ -1,6 +1,5 @@
 Lexer - Petra
-  16.10.  - hotovy lexer a otestovany, tabulka symbolu
-(bonus! - 
+  16.10.  - hotovy lexer a otestovany, tabulka symbolu 
 
 Parser - Jery
   16.10. - kostra parseru
