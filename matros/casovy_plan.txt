@@ -22,5 +22,4 @@ testy - kazdy pro svou cast
 Makefile - Jery 
 
 PRIDAT LICENCI K PROJEKTU
-ahoj
 
