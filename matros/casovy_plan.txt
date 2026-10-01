@@ -19,7 +19,7 @@ Generator - Marie
 27.11. - FINAL FINAL ODEVZDANI
 
 
-rozsireni - FUNEXP → LAMBDAS nebo BOOLTHEN → CONTROL → LISTS
+rozsireni - FUNEXP(1,5) → LAMBDAS(2,5) nebo BOOLTHEN(1) → CONTROL(1,5) → LISTS(2)    (8b celkem)
 dokumentace - doxygen --> overleaf , kazdy pro svou cast, na konci sjednotit (Diagram automatu - lexer) - Petra
 testy - kazdy pro svou cast
 Makefile - Jery 
