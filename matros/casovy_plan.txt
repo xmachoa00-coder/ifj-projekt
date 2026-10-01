@@ -1,5 +1,6 @@
 Lexer - Petra
   16.10.  - hotovy lexer a otestovany, tabulka symbolu
+(bonus! - 
 
 Parser - Jery
   16.10. - kostra parseru
@@ -17,6 +18,8 @@ Generator - Marie
 19.11 - zkusebni odevzdani 
 27.11. - FINAL FINAL ODEVZDANI
 
+
+rozsireni - FUNEXP → LAMBDAS nebo BOOLTHEN → CONTROL → LISTS
 dokumentace - doxygen --> overleaf , kazdy pro svou cast, na konci sjednotit (Diagram automatu - lexer) - Petra
 testy - kazdy pro svou cast
 Makefile - Jery 
