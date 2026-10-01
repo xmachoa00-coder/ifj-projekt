@@ -2,7 +2,7 @@ Lexer - Petra
   16.10.  - hotovy lexer a otestovany, tabulka symbolu
 
 Parser - Jery
-  16.10. - kostka parseru
+  16.10. - kostra parseru
   30. 10 - hotovy parser 
 
 Semanter - Adela
