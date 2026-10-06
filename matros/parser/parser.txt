@@ -1,0 +1,33 @@
+<program>           -> <prolog> <function_list> EOF
+
+<prolog>            -> IMPORT IDENT DOT MUL EOL
+
+<function_list>     -> <function> <function_list>
+                    -> ε
+
+<function>          -> <main_opt> DEF IDENT LRBR <in_barcket> RRBR <ret_type_opt> ASSIGN <body>
+
+<data_type>         -> DT_INT
+                    -> DT_DOUBLE
+                    -> DT_STRING
+                    -> DT_BOOLEAN   #BOOLTHEAN
+                    -> DT_UNIT
+
+<in_barcket>        -> <list>
+
+<main_opt>          -> AT MAIN <eol_opt>
+                    -> ε
+
+<eol_opt>           -> EOL
+                    -> ε
+
+<ret_type_opt>      ->COLON <data_type>
+                    -> ε               
+
+<list>              -> IDENT COLON <data_type> <list_add>
+                    ->ε
+<list_add>          -> COM IDENT COLON <data_type> <list_add>
+                    -> ε
+
+<body>              -> <expr> EOL
+                    -> EOL INDENT <statement_list> DEDENT
