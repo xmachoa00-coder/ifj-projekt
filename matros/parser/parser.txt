@@ -15,7 +15,7 @@
 
 <in_barcket>        -> <list>
 
-<main_opt>          -> AT MAIN <eol_opt>
+<main_opt>          -> AT_MAIN <eol_opt>
                     -> ε
 
 <eol_opt>           -> EOL
