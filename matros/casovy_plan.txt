@@ -11,7 +11,7 @@ Semanter - Adela
 
 Generator - Marie
   16.10. - implementovat do generatoru vestavene funkce
-  6.11. - hotovy generator
+  6.11. - hotovy generator - error 40?
 
 12.11. - complet hotovo
 19.11 - zkusebni odevzdani 
