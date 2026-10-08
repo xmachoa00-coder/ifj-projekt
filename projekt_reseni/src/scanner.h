@@ -66,7 +66,7 @@ typedef enum {
     TOKEN_BOOLEAN,
 } TokenType;
 
-// Token structureww
+// Token structure
 typedef struct {
     TokenType type;
     char *value; 
