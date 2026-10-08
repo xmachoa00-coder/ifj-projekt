@@ -14,6 +14,8 @@
  */
 static const char *default_error_message(ErrorCode code) {
   switch (code) {
+  case ERR_OK:
+    return "no error";
   case ERR_LEXICAL:
     return "lexical error";
   case ERR_SYNTAX:
