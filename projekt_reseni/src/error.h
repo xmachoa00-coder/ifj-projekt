@@ -30,6 +30,6 @@ typedef enum {
   ERR_INTERNAL = 99 /* Internal error (allocation failure). */
 } ErrorCode;
 
-ErrorCode error_report(ErrorCode error_code, int line_number,
-                       const char *message);
+void error_report(ErrorCode error_code, int line_number, const char *message);
+void error_exit(ErrorCode error_code, int line_number, const char *message);
 #endif // ERROR_H
