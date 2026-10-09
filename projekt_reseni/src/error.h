@@ -29,7 +29,20 @@ typedef enum {
       10, /* Other semantic error: illegal return, zero range step... */
   ERR_INTERNAL = 99 /* Internal error (allocation failure). */
 } ErrorCode;
-
+/**
+ * @brief Report an error to stderr.
+ *
+ * @param error_code The error code to report.
+ * @param line_number The line number where the error occurred (0 if unknown).
+ * @param message An optional custom message to provide additional context.
+ */
 void error_report(ErrorCode error_code, int line_number, const char *message);
+/**
+ * @brief Report an error to stderr and exit the program.
+ *
+ * @param error_code The error code to report.
+ * @param line_number The line number where the error occurred (0 if unknown).
+ * @param message An optional custom message to provide additional context.
+ */
 void error_exit(ErrorCode error_code, int line_number, const char *message);
 #endif // ERROR_H
