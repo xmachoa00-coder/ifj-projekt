@@ -9,7 +9,8 @@
 #include <stdio.h>
 
 void cleanup_all(void) {
-    fprintf(stderr, "[CLEANUP OK]\n"); // temporary message to indicate that cleanup_all() was called
+  fprintf(stderr, "[CLEANUP OK]\n"); // temporary message to indicate that
+                                     // cleanup_all() was called
   /* Each module adds its own cleanup call here when it is ready.
    * Order: free things that point into other structures first.
    *

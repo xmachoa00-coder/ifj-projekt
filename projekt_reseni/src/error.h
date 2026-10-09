@@ -3,6 +3,14 @@
  * File: error.h
  * Description: Error handling functions
  * Authors: Adéla Machová (xmachoa00)
+ *
+ * USAGE INSTRUCTIONS FOR TEAM MEMBERS:
+ * -----------------------------------
+ * - When an error is encountered in any module (scanner, parser, semantics),
+ *   call `error_exit(code, line, message)`.
+ * - Do NOT call `exit()` directly elsewhere in the codebase.
+ * - `error_exit` will automatically invoke `cleanup_all()` from `cleanup.h`
+ *   to free all allocated memory before terminating the process.
  */
 
 #ifndef ERROR_H

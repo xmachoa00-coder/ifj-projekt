@@ -4,6 +4,7 @@
  * Description: Error handling functions
  * Authors: Adéla Machová (xmachoa00)
  */
+
 #include "error.h"
 #include "cleanup.h"
 #include <stdio.h>
@@ -51,7 +52,7 @@ static const char *default_error_message(ErrorCode code) {
 
 void error_exit(ErrorCode error_code, int line_number, const char *message) {
   if (error_code == ERR_OK) {
-    error_code = ERR_INTERNAL;      /* calling error_exit with ERR_OK is a bug */
+    error_code = ERR_INTERNAL; /* calling error_exit with ERR_OK is a bug */
     message = "error_exit called with ERR_OK";
   }
   error_report(error_code, line_number, message);
