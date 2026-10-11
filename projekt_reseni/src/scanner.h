@@ -89,7 +89,7 @@ typedef enum {
 
 } TokenType;
 
-// Token structure
+/* Token returned by scanner */
 typedef struct {
     TokenType type; 
     int line; 
