@@ -36,19 +36,12 @@ typedef enum {
     TOKEN_GE, // >=
     TOKEN_EQ, // ==
     TOKEN_NE, // !=
-    TOKEN_INCREMENT, // ++
-    TOKEN_DECREMENT, // --
-    TOKEN_LARROW, // <-
-    TOKEN_IMPLICATION, // =>
 
     TOKEN_COMMA,
-    TOKEN_DOT,
     TOKEN_COLON,
     TOKEN_SEMICOLON,
     TOKEN_LPAREN, // left parenthesis
     TOKEN_RPAREN, // right parenthesis
-    TOKEN_LBRACKET,
-    TOKEN_RBRACKET,
 
     TOKEN_ATMAIN,
     TOKEN_DEF,
@@ -56,16 +49,35 @@ typedef enum {
     TOKEN_VAR,
     TOKEN_IMPORT,
     TOKEN_RETURN,
-
     TOKEN_IF,
     TOKEN_ELSE,
-    TOKEN_FOR,
     TOKEN_WHILE,
     TOKEN_DO,
-    TOKEN_THEN,
-    TOKEN_AND,  //&&
-    TOKEN_OR,   //||
-    TOKEN_NOT,  //! 
+    TOKEN_THEN
+
+    //VALMEM
+    TOKEN_DOT
+
+    //FUNEXP 
+
+    //LAMBDAS
+    TOKEN_IMPLICATION, // =>
+
+    //LISTS
+    TOKEN_LIST,
+    TOKEN_LBRACKET,  // [
+    TOKEN_RBRACKET,  // ]
+    TOKEN_INCREMENT, // ++
+    TOKEN_DECREMENT, // --
+
+    //CONTROL
+    TOKEN_FOR,
+    TOKEN_LARROW, // <-,
+
+    //BOOLTHEN
+    TOKEN_AND,  //&&  // only & is mistake
+    TOKEN_OR,   //||  // only | is mistake
+    TOKEN_NOT,  //!   // != is different token
     TOKEN_TRUE,
     TOKEN_FALSE,
     TOKEN_BOOLEAN,
@@ -75,22 +87,26 @@ typedef enum {
     TOKEN_DOUBLE,
     TOKEN_STRING,
     TOKEN_UNIT,
+
+    //OTHER BUT WHY NOT??
+
 } TokenType;
 
 // Token structure
 typedef struct {
     TokenType type; 
+    int line; 
+    bool nl_before; // newlines before token, because of commas
     long long integer;
     double double;
     char *string; 
-    int line; 
-    
 } Token;
 
 void  scanner_init(FILE *input); 
 
-Token* get_next_token(void);
+Token get_next_token(void); //nemusi to byt ukazatel
     
+
     
 
 
