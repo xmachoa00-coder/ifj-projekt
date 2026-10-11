@@ -1,7 +1,7 @@
 /*
  * Project: IFJ26 compiler
- * File: scanner.c
- * Description: lexical analyzer (finite-state-machine scanner)
+ * File: scanner.h
+ * Description: lexical analyzer 
  * Authors: Petra Továrková (xtovarp00)
  */
 
@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 
-//definitions of token types
+/* Token types */
 typedef enum { 
     TOKEN_EOF, // end of file
     TOKEN_EOL, // end of line, there is no semicolon
@@ -36,27 +36,31 @@ typedef enum {
     TOKEN_GE, // >=
     TOKEN_EQ, // ==
     TOKEN_NE, // !=
-
+    
+    TOKEN_ATMAIN,  // @main
+    TOKEN_DOT,
     TOKEN_COMMA,
     TOKEN_COLON,
     TOKEN_SEMICOLON,
     TOKEN_LPAREN, // left parenthesis
     TOKEN_RPAREN, // right parenthesis
 
-    TOKEN_ATMAIN,
-    TOKEN_DEF,
-    TOKEN_VAL,
-    TOKEN_VAR,
-    TOKEN_IMPORT,
-    TOKEN_RETURN,
-    TOKEN_IF,
-    TOKEN_ELSE,
-    TOKEN_WHILE,
-    TOKEN_DO,
-    TOKEN_THEN
+    TOKEN_KW_DEF,
+    TOKEN_KW_VAL,
+    TOKEN_KW_VAR,
+    TOKEN_KW_IMPORT,
+    TOKEN_KW_RETURN,
+    TOKEN_KW_IF,
+    TOKEN_KW_ELSE,
+    TOKEN_KW_WHILE,
+    TOKEN_KW_DO,
+    TOKEN_KW_THEN,
+    TOKEN_KW_INT,
+    TOKEN_KW_DOUBLE,
+    TOKEN_KW_STRING,
+    TOKEN_KW_UNIT,
 
     //VALMEM
-    TOKEN_DOT
 
     //FUNEXP 
 
@@ -64,29 +68,22 @@ typedef enum {
     TOKEN_IMPLICATION, // =>
 
     //LISTS
-    TOKEN_LIST,
+    TOKEN_KW_LIST,
     TOKEN_LBRACKET,  // [
     TOKEN_RBRACKET,  // ]
-    TOKEN_INCREMENT, // ++
-    TOKEN_DECREMENT, // --
+    TOKEN_CONCAT, // ++
 
     //CONTROL
-    TOKEN_FOR,
+    TOKEN_KW_FOR,
     TOKEN_LARROW, // <-,
 
     //BOOLTHEN
     TOKEN_AND,  //&&  // only & is mistake
     TOKEN_OR,   //||  // only | is mistake
     TOKEN_NOT,  //!   // != is different token
-    TOKEN_TRUE,
-    TOKEN_FALSE,
-    TOKEN_BOOLEAN,
-    //TOKEN_RETURN, // asi tam nema byt jako token
-    
-    TOKEN_INT,
-    TOKEN_DOUBLE,
-    TOKEN_STRING,
-    TOKEN_UNIT,
+    TOKEN_KW_TRUE,
+    TOKEN_KW_FALSE,
+    TOKEN_KW_BOOLEAN,
 
     //OTHER BUT WHY NOT??
 
@@ -97,16 +94,20 @@ typedef struct {
     TokenType type; 
     int line; 
     bool nl_before; // newlines before token, because of commas
-    long long integer;
-    double double;
-    char *string; 
+    long long integer_value;
+    double double_value;
+    char *string_value; 
 } Token;
 
+/* Set the input stream and resets the scanner state. */
 void  scanner_init(FILE *input); 
 
+/* Returns the next token. */
+/* On a lexical error, exits with code 1. */
 Token get_next_token(void); //nemusi to byt ukazatel
     
-
+/* Free memory owned by token (string). Safe on any token. */
+void token_free(Token *token);
     
 
 
