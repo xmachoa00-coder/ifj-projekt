@@ -23,8 +23,6 @@ typedef enum {
     TOKEN_DOUBLE_LITERAL,
     TOKEN_STRING_LITERAL,
 
-    /// TOKEN_KEYWORD, ///
-
     TOKEN_PLUS, 
     TOKEN_MINUS,
     TOKEN_MULTIPLY,
@@ -42,8 +40,10 @@ typedef enum {
     TOKEN_COMMA,
     TOKEN_COLON,
     TOKEN_SEMICOLON,
-    TOKEN_LPAREN, // left parenthesis
-    TOKEN_RPAREN, // right parenthesis
+    TOKEN_LPARENTH, // (
+    TOKEN_RPARENTH, // )
+    TOKEN_LBRACE, // {
+    TOKEN_RBRACE, // }
 
     TOKEN_KW_DEF,
     TOKEN_KW_VAL,
@@ -65,7 +65,7 @@ typedef enum {
     //FUNEXP 
 
     //LAMBDAS
-    TOKEN_IMPLICATION, // =>
+    TOKEN_ARROW, // =>
 
     //LISTS
     TOKEN_KW_LIST,
@@ -75,7 +75,7 @@ typedef enum {
 
     //CONTROL
     TOKEN_KW_FOR,
-    TOKEN_LARROW, // <-,
+    TOKEN_LARROW, // <-
 
     //BOOLTHEN
     TOKEN_AND,  //&&  // only & is mistake
@@ -85,11 +85,17 @@ typedef enum {
     TOKEN_KW_FALSE,
     TOKEN_KW_BOOLEAN,
 
-    //OTHER BUT WHY NOT??
+    /* reserved for extensions */
+    TOKEN_KW_CASE,
+    TOKEN_KW_CLASS,
+    TOKEN_KW_EXTENSION,
+    TOKEN_KW_MATCH,
+    TOKEN_KW_TYPE,
 
+    TOKEN_UNKNOWN, // lexical error
 } TokenType;
 
-/* Token returned by scanner */
+/* token returned by scanner */
 typedef struct {
     TokenType type; 
     int line; 
@@ -99,18 +105,17 @@ typedef struct {
     char *string_value; 
 } Token;
 
-/* Set the input stream and resets the scanner state. */
+/* set the input stream and resets the scanner state */
 void  scanner_init(FILE *input); 
 
-/* Returns the next token. */
-/* On a lexical error, exits with code 1. */
-Token get_next_token(void); //nemusi to byt ukazatel
+/* returns the next token */
+/* lexical error exits with code 1 */
+Token get_next_token(void); //nemusi to byt ukazatel asi
+  
+/* look ahead at a token, 0 means the next token */
+Token scanner_peek(int n);
     
-/* Free memory owned by token (string). Safe on any token. */
+/* free memory owned by token */
 void token_free(Token *token);
-    
-
-
-
-
+  
 #endif
