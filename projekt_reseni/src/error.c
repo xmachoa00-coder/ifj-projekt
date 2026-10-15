@@ -2,10 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-// Dočasná definice, dokud modul neimplementujeme
-void error_exit(int error_code) {
-  // Zde můžete implementovat vlastní chování při chybě
-  // Například můžete vypsat chybovou zprávu a ukončit program
-  fprintf(stderr, "Chyba: %d\n", error_code);
+_Noreturn void error_exit(ErrorCode error_code, int line, const char *message) {
+  fprintf(stderr, "Error on line %d: %s\n", line, message);
   exit(error_code);
 }
