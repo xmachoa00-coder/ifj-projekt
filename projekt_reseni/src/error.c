@@ -18,5 +18,4 @@ _Noreturn void error_exit(ErrorCode error_code, int line, const char *message) {
   exit(error_code);
 } 
 
-
 #endif

@@ -40,10 +40,8 @@ typedef enum {
     TOKEN_COMMA,
     TOKEN_COLON,
     TOKEN_SEMICOLON,
-    TOKEN_LPARENTH, // (
-    TOKEN_RPARENTH, // )
-    TOKEN_LBRACE, // {
-    TOKEN_RBRACE, // }
+    TOKEN_LPAREN, // (
+    TOKEN_RPAREN, // )
 
     TOKEN_KW_DEF,
     TOKEN_KW_VAL,
@@ -91,15 +89,13 @@ typedef enum {
     TOKEN_KW_EXTENSION,
     TOKEN_KW_MATCH,
     TOKEN_KW_TYPE,
-
-    TOKEN_UNKNOWN, // lexical error
 } TokenType;
 
 /* token returned by scanner */
 typedef struct {
     TokenType type; 
-    int line; 
-    bool nl_before; // newlines before token, because of commas
+    int line;           // line number for error messages
+    bool nl_before;     // newlines before token, because of commas
     long long integer_value;
     double double_value;
     char *string_value; 
@@ -110,7 +106,7 @@ void  scanner_init(FILE *input);
 
 /* returns the next token */
 /* lexical error exits with code 1 */
-Token get_next_token(void); //nemusi to byt ukazatel asi
+Token get_next_token(void); 
   
 /* look ahead at a token, 0 means the next token */
 Token scanner_peek(int n);
