@@ -9,7 +9,7 @@ static Token currentT;
 
 /* Loads the next token from the scanner into currentT. */
 static void advance(void){
-    currentT=get_next_token();
+    currentT=next_token();
 }
 
 /* Controling if currentT is same as expected token a jump on another token. */
@@ -28,15 +28,15 @@ static void expect(TokenType expectT){
 
 /* Controling header of trenslatet file. */
 static void prolog(void){
-    expect(IMPORT);
-    if (currentT.type!=IDENT || strcmp(currentT.value,"ifj26")!=0)
+    expect(TOKEN_IMPORT);
+    if (currentT.type!=TOKEN_IDENTIFIER || strcmp(currentT.value,"ifj26")!=0)
     {
         exit(2);//TODO: error from error.h
     }
-    expect(IDENT);
-    expect(DOT);
-    expect(MUL);
-    expect(EOL);
+    expect(TOKEN_IDENTIFIER);
+    expect(TOKEN_DOT);
+    expect(TOKEN_MULTIPLY);
+    expect(TOKEN_EOL);
 }
 
 
