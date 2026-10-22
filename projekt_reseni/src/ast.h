@@ -146,12 +146,12 @@ typedef struct AstNode {
     } expr_stmt;
 
     struct {
-      struct AstNode *first;
+      struct AstNode *first; 
     } block;
 
     struct {
       char *name;
-      struct AstNode *furst_arg;
+      struct AstNode *first_arg;
     } call;
 
     struct {
