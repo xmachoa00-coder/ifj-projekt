@@ -1,5 +1,13 @@
-#include "expression.h"
-#include <stdio.h>
-void error_init1(void) { printf("Init expression module\n"); }
+/*
+ * Project: IFJ26 compiler
+ * File: expression.c
+ * Description: Expression analysis
+ * Authors: Jeremy Šubrt(xsubrtj00)
+ */
 
-// Dočasná definice, dokud modul neimplementujeme
+#include "expression.h"
+
+//TODO:
+void expression(void){
+
+}
