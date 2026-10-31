@@ -31,3 +31,25 @@
 
 <body>              -> <expr> EOL
                     -> EOL INDENT <statement_list> DEDENT
+
+<statement_list>    -> <statement> <statement_add>
+
+<statement>         -> VAL IDENT <ret_type_opt> ASSIGN <expr> EOL
+                    -> VAR IDENT <ret_type_opt> ASSIGN <expr> EOL
+                    -> <ret> 
+                    -> <while>
+                    -> <if>
+                    -> IDENT ASSIGN <expr> EOL
+                    -> <expr> EOL   # both can start with IDENT
+
+<statement_add>     -> <statement> <statement_add>
+                    -> ε
+
+<ret>               -> RETURN <expr_opt> EOL
+
+<expr_opt>          -> <expr>
+                    -> ε
+
+<while>             -> KW_WHILE <expr> KW_DO EOL INDENT <statement_list> DEDENT
+
+<if>                -> KW_IF <expr> KW_THEN EOL INDENT <statement_list> DEDENT KW_ELSE EOL INDENT <statement_list> DEDENT
