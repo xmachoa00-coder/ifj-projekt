@@ -19,7 +19,7 @@ static Token currentT;
  * 
  */
 static void advance(void){
-    currentT=next_token();
+    currentT=get_next_token();
 }
 
 /**
@@ -179,6 +179,10 @@ static void program(void){
 
 }
 
+void parse(void){
+    advance();
+    program();
+}
 
 
 
