@@ -11,6 +11,7 @@
 #include <stdlib.h> //for malloc, free
 #include <string.h> // for strlen, strcpy, strcmp
 #include <ctype.h>  // for isalpha, isdigit
+#include <errno.h>
 
 #define QUEUE_SIZE 8    // size of token queue for scanner_peek
 #define MAX_INDENT 256  // maximum depth of blocks 
@@ -272,7 +273,11 @@ static Token scan_number(int c) {
     if (c == '.') {
         buffer_append(&buf, '0');
         buffer_append(&buf, '.');
-        c = read_digits(&buf, next_char());
+        c = next_char();
+        if (!isdigit((unsigned char)c)) {
+            error_exit(ERR_LEX, line, "decimal point must be followed by a digit");
+        }
+        c = read_digits(&buf, c);
         is_double = true;
     } else {
         if (c == '0') { /* a non-zero literal must not start with zero */
@@ -315,10 +320,19 @@ static Token scan_number(int c) {
     unget_char(c);
 
     Token token = make_token(is_double ? TOKEN_DOUBLE_LITERAL : TOKEN_INT_LITERAL);
+    errno = 0;
     if (is_double) {
-        token.double_value = strtod(buf.data, NULL);
+        char *end;
+        token.double_value = strtod(buf.data, &end);
+        if (errno == ERANGE || *end != '\0') {
+            error_exit(ERR_LEX, token.line, "double literal out of range");
+        }
     } else {
-        token.integer_value = strtoll(buf.data, NULL, 10);
+        char *end;
+        token.integer_value = strtoll(buf.data, &end, 10);
+        if (errno == ERANGE || *end != '\0') {
+            error_exit(ERR_LEX, token.line, "integer literal out of range");
+        }
     }
     buffer_free(&buf);
     return token;
@@ -406,13 +420,13 @@ static Token scan_operator(int c) {
     case '*': type = TOKEN_MULTIPLY; break;
     case '(':
         paren_depth++;
-        type = TOKEN_LPARENTH;
+        type = TOKEN_LPAREN;
         break;
     case ')':
         if (paren_depth > 0) {
             paren_depth--;
         }
-        type = TOKEN_RPARENTH;
+        type = TOKEN_RPAREN;
         break;
     case '[':
         paren_depth++;
@@ -648,7 +662,7 @@ static Token scan_token(void) {
                     } else {
                         at_line_start = true;
                         if (!last_was_eol) {
-                            token_line = line;
+                            token_line = line - 1;
                             return make_token(TOKEN_EOL);
                         }
                     }
@@ -682,6 +696,9 @@ static Token scan_token(void) {
 
 /* initialize or reset the scanner */
 void scanner_init(FILE *in) {
+    if (in == NULL) {
+        error_exit(ERR_INTERNAL, 1, "input stream is NULL");
+    }
     for (int i = 0; i < queue_count; i++) {
         token_free(&queue[i]);
     }
