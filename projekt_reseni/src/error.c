@@ -9,7 +9,6 @@
 #include "cleanup.h"
 #include <stdio.h>
 #include <stdlib.h>
-
 /**
  * @brief Returns a default error message for the given error code.
  * @param code The error code.
