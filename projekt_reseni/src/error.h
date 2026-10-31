@@ -10,11 +10,12 @@
  *   call `error_exit(code, line, message)`.
  * - Do NOT call `exit()` directly elsewhere in the codebase.
  * - `error_exit` will automatically invoke `cleanup_all()` from `cleanup.h`
- *   to free all allocated memory before terminating the process.
+ *   to free all allocated memory before terminating the print
  */
 
 #ifndef ERROR_H
 #define ERROR_H
+
 /**
  * @brief Error codes returned by the compiler.
  *
