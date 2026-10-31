@@ -43,8 +43,8 @@ static void expect(TokenType expectT){
  *
  */ 
 static void prolog(void){
-    expect(TOKEN_IMPORT);
-    if (currentT.type!=TOKEN_IDENTIFIER || strcmp(currentT.value,"ifj26")!=0)
+    expect(TOKEN_KW_IMPORT);
+    if (currentT.type!=TOKEN_IDENTIFIER || strcmp(currentT.string_value,"ifj26")!=0)
     {
         error_exit(ERR_SYNTAX, currentT.line, "Wrong programming language.");
     }
@@ -56,6 +56,11 @@ static void prolog(void){
 
 //TODO: parses statement in block
 static void statement_list(void){
+    while (currentT.type!=TOKEN_DEDENT)
+    {
+        /* code */
+    }
+    
 
 }
 
@@ -82,7 +87,7 @@ static void body(void){
  * 
  */ 
 static void data_type(void){
-    if (currentT.type==TOKEN_INT || currentT.type==TOKEN_DOUBLE || currentT.type==TOKEN_STRING || currentT.type==TOKEN_UNIT || currentT.type==TOKEN_BOOLEAN)
+    if (currentT.type==TOKEN_KW_INT || currentT.type==TOKEN_KW_DOUBLE || currentT.type==TOKEN_KW_STRING || currentT.type==TOKEN_KW_UNIT || currentT.type==TOKEN_KW_BOOLEAN)
     {
         advance();
     }else
@@ -145,7 +150,7 @@ static void function(void){
         }
         
     }
-    expect(TOKEN_DEF);
+    expect(TOKEN_KW_DEF);
     expect(TOKEN_IDENTIFIER);
     expect(TOKEN_LPAREN);
     param();
@@ -162,7 +167,7 @@ static void function(void){
  *
  */ 
 static void function_list(void){
-    while (currentT.type==TOKEN_ATMAIN||currentT.type==TOKEN_DEF)
+    while (currentT.type==TOKEN_ATMAIN||currentT.type==TOKEN_KW_DEF)
     {
         function();
     }
