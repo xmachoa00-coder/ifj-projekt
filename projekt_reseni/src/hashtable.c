@@ -2,7 +2,7 @@
 /*
  * Project: IFJ26 compiler
  * File: hashtable.c
- * Description: hashtable 
+ * Description: hashtable
  * Authors: Petra Továrková (xtovarp00)
  */
 
@@ -22,6 +22,7 @@ typedef struct HashNode {
 struct HashTable {
     HashNode **buckets;
     size_t capacity;
+    size_t size;
 };
 
 /* creates a copy of a string */
@@ -54,6 +55,43 @@ static size_t get_index(const HashTable *table, const char *key) {
     return hash_key(key) % table->capacity;
 }
 
+/* resizes the hash table */
+static bool ht_resize(HashTable *table) {
+    if (table->capacity > ((size_t)-1) / 2) {
+        return false;
+    }
+
+    size_t new_capacity = table->capacity * 2;
+
+    HashNode **new_buckets = calloc(new_capacity, sizeof(HashNode *));
+
+    if (new_buckets == NULL) {
+        return false;
+    }
+
+    for (size_t i = 0; i < table->capacity; i++) {
+        HashNode *node = table->buckets[i];
+
+        while (node != NULL) {
+            HashNode *next = node->next;
+
+            size_t index = hash_key(node->key) % new_capacity;
+
+            node->next = new_buckets[index];
+            new_buckets[index] = node;
+
+            node = next;
+        }
+    }
+
+    free(table->buckets);
+
+    table->buckets = new_buckets;
+    table->capacity = new_capacity;
+
+    return true;
+}
+
 /* creates an empty hash table */
 HashTable *ht_create(size_t initial_capacity) {
     if (initial_capacity == 0) {
@@ -74,18 +112,19 @@ HashTable *ht_create(size_t initial_capacity) {
     }
 
     table->capacity = initial_capacity;
+    table->size = 0;
 
     return table;
 }
 
 /* frees the hash table and its stored values */
-void ht_destroy(HashTable *table, void (*free_value)(void *)) {
-    if (table == NULL) {
+void ht_destroy(HashTable **table, void (*free_value)(void *)) {
+    if (table == NULL || *table == NULL) {
         return;
     }
 
-    for (size_t i = 0; i < table->capacity; i++) {
-        HashNode *node = table->buckets[i];
+    for (size_t i = 0; i < (*table)->capacity; i++) {
+        HashNode *node = (*table)->buckets[i];
 
         while (node != NULL) {
             HashNode *next = node->next;
@@ -101,8 +140,9 @@ void ht_destroy(HashTable *table, void (*free_value)(void *)) {
         }
     }
 
-    free(table->buckets);
-    free(table);
+    free((*table)->buckets);
+    free(*table);
+    *table = NULL;
 }
 
 /* inserts a new key and value into the table */
@@ -142,6 +182,12 @@ bool ht_insert(HashTable *table, const char *key, void *value) {
     new_node->next = table->buckets[index];
 
     table->buckets[index] = new_node;
+    table->size++;
+
+    /* resize the table when the load factor exceeds 0.75 */
+    if (table->size > table->capacity - table->capacity / 4) {
+        ht_resize(table);
+    }
 
     return true;
 }

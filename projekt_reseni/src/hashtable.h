@@ -1,3 +1,4 @@
+
 /*
  * Project: IFJ26 compiler
  * File: hashtable.h
@@ -17,9 +18,9 @@ typedef struct HashTable HashTable;
 HashTable *ht_create(size_t initial_capacity);
 
 /* frees the table and stored values via free_value. */
-void ht_destroy(HashTable *table, void (*free_value)(void *));
+void ht_destroy(HashTable **table, void (*free_value)(void *));
 
-/* inserts key and value; false if key exists. */
+/* inserts key and value; false if key exists or allocation fails. */
 bool ht_insert(HashTable *table, const char *key, void *value);
 
 /* gets value for key or null if absent. */
