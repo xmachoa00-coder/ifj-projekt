@@ -199,7 +199,7 @@ static bool skip_block_comment(void) {
     while (depth > 0) {
         int c = next_char();
         if (c == EOF) {
-            error_exit(ERR_LEX, line, "unterminated block comment");
+            error_exit(ERR_LEXICAL, line, "unterminated block comment");
         }
         if (c == '\n') {
             had_newline = true;
@@ -234,7 +234,7 @@ static Token scan_identifier(int c) {
     unget_char(c);
 
     if (strcmp(buf.data, "_") == 0) {
-        error_exit(ERR_LEX, line, "'_' alone is not an identifier");
+        error_exit(ERR_LEXICAL, line, "'_' alone is not an identifier");
     }
 
     TokenType type = lookup_keyword(buf.data);
@@ -255,7 +255,7 @@ static int read_digits(Buffer *b, int c) {
         } else if (c == '_') {
             c = next_char();
             if (!isdigit(c)) {
-                error_exit(ERR_LEX, line, "'_' must be followed by a digit");
+                error_exit(ERR_LEXICAL, line, "'_' must be followed by a digit");
             }
         } else {
             return c;
@@ -275,7 +275,7 @@ static Token scan_number(int c) {
         buffer_append(&buf, '.');
         c = next_char();
         if (!isdigit((unsigned char)c)) {
-            error_exit(ERR_LEX, line, "decimal point must be followed by a digit");
+            error_exit(ERR_LEXICAL, line, "decimal point must be followed by a digit");
         }
         c = read_digits(&buf, c);
         is_double = true;
@@ -283,7 +283,7 @@ static Token scan_number(int c) {
         if (c == '0') { /* a non-zero literal must not start with zero */
             int n = next_char();
             if (isdigit(n) || n == '_') {
-                error_exit(ERR_LEX, line, "leading zero in number literal");
+                error_exit(ERR_LEXICAL, line, "leading zero in number literal");
             }
             unget_char(n);
         }
@@ -309,7 +309,7 @@ static Token scan_number(int c) {
             c = next_char();
         }
         if (!isdigit(c)) {
-            error_exit(ERR_LEX, line, "exponent needs at least one digit");
+            error_exit(ERR_LEXICAL, line, "exponent needs at least one digit");
         }
         c = read_digits(&buf, c);
     }
@@ -325,13 +325,13 @@ static Token scan_number(int c) {
         char *end;
         token.double_value = strtod(buf.data, &end);
         if (errno == ERANGE || *end != '\0') {
-            error_exit(ERR_LEX, token.line, "double literal out of range");
+            error_exit(ERR_LEXICAL, token.line, "double literal out of range");
         }
     } else {
         char *end;
         token.integer_value = strtoll(buf.data, &end, 10);
         if (errno == ERANGE || *end != '\0') {
-            error_exit(ERR_LEX, token.line, "integer literal out of range");
+            error_exit(ERR_LEXICAL, token.line, "integer literal out of range");
         }
     }
     buffer_free(&buf);
@@ -350,7 +350,7 @@ static Token scan_string(void) {
             for (;;) {
                 c = next_char();
                 if (c == EOF) {
-                    error_exit(ERR_LEX, line, "unterminated multi-line string");
+                    error_exit(ERR_LEXICAL, line, "unterminated multi-line string");
                 }
                 if (c == '"') {
                     int a = next_char();
@@ -373,7 +373,7 @@ static Token scan_string(void) {
         for (;;) {
             c = next_char();
             if (c == EOF || c == '\n') {
-                error_exit(ERR_LEX, line, "unterminated string literal");
+                error_exit(ERR_LEXICAL, line, "unterminated string literal");
             }
             if (c == '"') {
                 break;
@@ -387,7 +387,7 @@ static Token scan_string(void) {
                 case 'r':  buffer_append(&buf, '\r'); break;
                 case 't':  buffer_append(&buf, '\t'); break;
                 default:
-                    error_exit(ERR_LEX, line, "invalid escape sequence");
+                    error_exit(ERR_LEXICAL, line, "invalid escape sequence");
                 }
             } else {
                 buffer_append(&buf, (char)c);
@@ -483,13 +483,13 @@ static Token scan_operator(int c) {
         break;
     case '&':
         if (next_char() != '&') {
-            error_exit(ERR_LEX, line, "unexpected character '&'");
+            error_exit(ERR_LEXICAL, line, "unexpected character '&'");
         }
         type = TOKEN_AND;
         break;
     case '|':
         if (next_char() != '|') {
-            error_exit(ERR_LEX, line, "unexpected character '|'");
+            error_exit(ERR_LEXICAL, line, "unexpected character '|'");
         }
         type = TOKEN_OR;
         break;
@@ -497,19 +497,19 @@ static Token scan_operator(int c) {
         const char *rest = "main";
         for (int i = 0; rest[i] != '\0'; i++) {
             if (next_char() != rest[i]) {
-                error_exit(ERR_LEX, line, "invalid '@' token");
+                error_exit(ERR_LEXICAL, line, "invalid '@' token");
             }
         }
         n = next_char();
         if (n != EOF && (isalnum((unsigned char)n) || n == '_')) {
-            error_exit(ERR_LEX, line, "invalid '@' token");
+            error_exit(ERR_LEXICAL, line, "invalid '@' token");
         }
         unget_char(n);
         type = TOKEN_ATMAIN;
         break;
     }
     default:
-        error_exit(ERR_LEX, line, "unexpected character");
+        error_exit(ERR_LEXICAL, line, "unexpected character");
     }
     return make_token(type);
 }
@@ -569,7 +569,7 @@ static bool handle_line_start(Token *out) {
         }
 
         if (tab) {
-            error_exit(ERR_LEX, line, "tab in indentation");
+            error_exit(ERR_LEXICAL, line, "tab in indentation");
         }
         unget_char(c);
         at_line_start = false;
@@ -589,7 +589,7 @@ static bool handle_line_start(Token *out) {
                 pending_dedents++;
             }
             if (col != indent_stack[indent_top]) {
-                error_exit(ERR_LEX, line, "inconsistent indentation");
+                error_exit(ERR_LEXICAL, line, "inconsistent indentation");
             }
             pending_dedents--; /* one DEDENT is returned right now */
             *out = make_token(TOKEN_DEDENT);
