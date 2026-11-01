@@ -146,7 +146,7 @@ typedef struct AstNode {
     } expr_stmt;
 
     struct {
-      struct AstNode *first; 
+      struct AstNode *first;
     } block;
 
     struct {

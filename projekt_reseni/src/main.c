@@ -1,8 +1,7 @@
 #include "cleanup.h"
 #include "error.h"
-#include <stdio.h>
 #include "scanner.h"
-
+#include <stdio.h>
 
 int main(void) {
   // Prozatímní testovací výpis

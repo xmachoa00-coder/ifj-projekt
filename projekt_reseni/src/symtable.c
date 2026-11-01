@@ -1,8 +1,8 @@
 /*
  * Project: IFJ26 compiler
- * File: scanner.c
- * Description: lexical analyzer (finite-state-machine scanner)
- * Authors: Petra Továrková (xtovarp00)
+ * File: symtable.c
+ * Description: symbol table implementation
+ * Authors: Adela Machová (xmacho00)
  */
 
 #include "symtable.h"
@@ -34,16 +34,23 @@ typedef struct Symtable
 
 static Symtable *active_table = NULL;
 
-void free_symbol(void *p){
+static void free_symbol(void *p){
+    if (p == NULL) {
+        return;
+    }
     Symbol *sym = p;
     free(sym->name);
     free(sym->unique_name);
+    free(sym->param_types);
     free(sym);
 }
 
 
 bool symtable_push_scope(Symtable *st)
 {
+    if (st == NULL) {
+        return false;
+    }
     Scope *scope = malloc(sizeof(Scope)); // alokace paměti pro nový scope
     if (!scope) {
         return false;
@@ -65,7 +72,7 @@ bool symtable_pop_scope(Symtable *st)
     }
     Scope *old = st->top; // uložení aktuálního scope
     st->top = old->parent; // nastavení aktuálního scope na rodič
-    ht_destroy(old->symbols, free_symbol); // zničení hash tabulky symbol
+    ht_destroy(&old->symbols, free_symbol); // zničení hash tabulky symbol
     free(old); // uvolnění paměti pro starý scope
     return true;
 }
@@ -93,7 +100,7 @@ void symtable_destroy(Symtable *st)
     while (st->top != NULL) {
         symtable_pop_scope(st);
     }
-    ht_destroy(st->function, free_symbol);
+    ht_destroy(&st->function, free_symbol);
     if (active_table == st) {
         active_table = NULL;
     }
@@ -104,7 +111,7 @@ void cleanup_symtable(void)
 {
    symtable_destroy(active_table);
 }
-char *copy_string(const char *src) {
+static char *copy_string(const char *src) {
     if (src == NULL) {
         return NULL;
     }
@@ -117,7 +124,7 @@ char *copy_string(const char *src) {
     return dest;
 }
 
-char *create_unique_name(const char *name, int count) {
+static char *create_unique_name(const char *name, int count) {
     size_t name_len = strlen(name);
     size_t unique_len = name_len + 20; // dostatečná délka pro číslo
     char *unique_name = malloc(unique_len);
@@ -128,7 +135,7 @@ char *create_unique_name(const char *name, int count) {
     return unique_name;
 }
 
-SymState symtable_declare_var (Symtable *st, const char *name, DataType type, bool is_mutable,SymKind kind, Symbol **out) {
+SymState symtable_declare_var (Symtable *st, const char *name, DataType type, bool is_mutable, Symbol **out) {
     *out = NULL;
     if (st == NULL|| st->top == NULL) {
         return SYM_NOMEM;
@@ -150,23 +157,93 @@ SymState symtable_declare_var (Symtable *st, const char *name, DataType type, bo
         free(sym);
         return SYM_NOMEM;
     }
-    sym->kind = kind;
+    sym->kind = SYM_VARIABLE;
     sym->type = type;
     sym->is_mutable = is_mutable;   
     sym->unique_name = create_unique_name(name, st->unic_count);
     if (sym->unique_name == NULL) {
-        free(sym->name);
-        free(sym);
+        free_symbol(sym);
         return SYM_NOMEM;
     }
 
 
-    ht_insert(st->top->symbols, name, sym);
-    if (ht_find(st->top->symbols, name) == NULL) {
+    if (!ht_insert(st->top->symbols, name, sym)) {
         free_symbol(sym);
         return SYM_NOMEM;
     }
     st->unic_count++;
     *out = sym;
     return SYM_OK;
+}
+SymState symtable_declare_func(Symtable *st, const char *name, DataType return_type, bool explicit_type, bool is_main, const DataType *param_types, int param_count, Symbol **out)
+{
+    *out = NULL;
+    if (st == NULL) {
+        return SYM_NOMEM;
+    }
+    if (name == NULL) {
+        return SYM_NOMEM;
+    }
+    if (ht_find(st->function, name) != NULL) {
+        return SYM_REDEFINED;
+    }
+
+    Symbol *sym = calloc(1, sizeof(Symbol));
+    if (sym == NULL) {
+        return SYM_NOMEM;
+    }
+    sym->name = copy_string(name);
+    if (sym->name == NULL) {
+        free(sym);
+        return SYM_NOMEM;
+    }
+    sym->kind = SYM_FUNCTION;
+    sym->type = return_type;
+    sym->explicit_type = explicit_type;
+    sym->is_main = is_main;
+
+    if (param_count != 0){
+        sym->param_types = malloc(param_count * sizeof(DataType));
+        
+        if (sym->param_types == NULL) {
+            free_symbol(sym);
+            return SYM_NOMEM;
+        }
+        sym->param_count = param_count;
+        for (int i = 0; i < param_count; i++) {
+            sym->param_types[i] = param_types[i];
+        }
+    }
+    sym->param_count = param_count;
+
+    if (!(ht_insert(st->function, name, sym))) {
+        free_symbol(sym);
+        return SYM_NOMEM;
+    }
+
+    *out = sym;
+    return SYM_OK;
+}
+
+Symbol *symtable_lookup_var(const Symtable *st, const char *name){
+    if (st == NULL || st->top == NULL || name == NULL) {
+        return NULL;
+    }
+    Scope *current_scope = st->top;
+    while (current_scope != NULL) {
+        Symbol *sym = ht_find(current_scope->symbols, name);
+        if (sym != NULL) {
+            return sym;
+        }
+        current_scope = current_scope->parent;
+    }
+    return NULL;
+}
+
+
+Symbol *symtable_lookup_func(const Symtable *st, const char *name){
+    if (st == NULL || st->function == NULL || name == NULL) {
+        return NULL;
+    }
+    return ht_find(st->function, name);
 }
