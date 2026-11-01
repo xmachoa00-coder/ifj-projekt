@@ -14,6 +14,7 @@ typedef enum {
     SYM_FUNCTION,
     SYM_TYPE
 } SymKind;
+typedef enum { SYM_OK, SYM_REDEFINED, SYM_NOMEM } SymState;
 
 typedef struct Symbol {
     SymKind kind;
@@ -31,5 +32,11 @@ typedef struct Symbol {
     bool is_builtin;
     bool accepts_any;
 } Symbol;
-
+typedef struct Symtable Symtable;
+SymState symtable_declare_var(Symtable *st, const char *name, DataType type,
+                              bool is_mutable, SymKind kind, Symbol **out);
+SymState symtable_declare_func(Symtable *st, const char *name,
+                               DataType return_type, bool explicit_type,
+                               bool is_main, const DataType *param_types,
+                               int param_count, Symbol **out);
 #endif
