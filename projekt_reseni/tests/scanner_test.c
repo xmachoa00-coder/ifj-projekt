@@ -5,8 +5,8 @@
  * Authors: Petra Továrková (xtovarp00)
  */
 
-#include "scanner.h"
-#include "error.h"
+#include "../src/error.h"
+#include "../src/scanner.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -335,7 +335,7 @@ static void expect_lex_error(const char *source)
     int status;
     assert(waitpid(pid, &status, 0) == pid);
     assert(WIFEXITED(status));
-    assert(WEXITSTATUS(status) == 20 + ERR_LEX);
+    assert(WEXITSTATUS(status) == 20 + ERR_LEXICAL);
 }
 
 static void test_invalid_inputs(void)
