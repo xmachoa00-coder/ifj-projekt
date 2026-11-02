@@ -1,0 +1,37 @@
+                U       MD      AS      REL     EQ      AND     OR      (       )       i       $
+-------------|---------------------------------------------------------------------------------------
+unary !+-    |  <       >       >       >       >       >       >       <       >       <       >           
+*/           |  <       >       >       >       >       >       >       <       >       <       >
+binary +- ++ |  <       <       >       >       >       >       >       <       >       <       >
+< <= > >=    |  <       <       <               >       >       >       <       >       <       >       
+== !=        |  <       <       <       <               >       >       <       >       <       >   
+&&           |  <       <       <       <       <       >       >       <       >       <       >
+||           |  <       <       <       <       <       <       >       <       >       <       >
+(            |  <       <       <       <       <       <       <       <       =       <        
+)            |          >       >       >       >       >       >               >               >       
+i            |          >       >       >       >       >       >               >               >
+$            |  <       <       <       <       <       <       <       <               <       OK
+
+
+unary !+-       = U
+*/              = MD
+binary +- ++    = AS
+< <= > >=       = REL
+== !=           = EQ
+&&              = AND
+||              = OR          
+
+table works on stack:
+>   = reduction
+<   = shift
+    = error 2
+=   = pair together
+i   = identifier of literal (int, double, string, true, false)
+$   = end of expression / bottom of stack
+OK  = succesful reduction
+
+rows    = top terminal on stack
+columns = input token
++ / -   = is unary when there is no operand i or ) before it.
+E       = on the stack is skipped when looking into table.
+FUNEXP  = is handled outside the table
