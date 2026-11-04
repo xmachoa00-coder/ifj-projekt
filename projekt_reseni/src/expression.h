@@ -1,6 +1,6 @@
 /*
  * Project: IFJ26 compiler
- * File: expression.c
+ * File: expression.h
  * Description: Expression analysis
  * Authors: Jeremy Šubrt(xsubrtj00)
  */
