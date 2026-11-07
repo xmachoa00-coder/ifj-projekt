@@ -6,6 +6,7 @@
  */
 
 #include "cleanup.h"
+#include "symtable.h"
 #include <stdio.h>
 
 void cleanup_all(void) {
@@ -20,4 +21,5 @@ void cleanup_all(void) {
    * TODO: symtable_cleanup();
    * TODO: lexer_cleanup();
    */
+  cleanup_symtable();
 }
