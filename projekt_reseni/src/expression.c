@@ -8,10 +8,14 @@
 #include "expression.h"
 #include "scanner.h"
 #include "error.h"
+#include <stdbool.h>
+
+#define STACK_SIZE 100
 
 /**
  * @brief Enum for symbols.
  *
+ * Groups of terminals used as indexes into the precedence table.
  */
 typedef enum{
     P_U,
@@ -30,7 +34,6 @@ typedef enum{
 
 /**
  * @brief Enum for actions.
- *
  */
 typedef enum{
     A_SHIFT,
@@ -42,7 +45,7 @@ typedef enum{
 
 /**
  * @brief Table for control actions on stack.
- *
+ * Index as [top terminal][input symbol].
  */
 static const Action PrecedenceTable[P_COUNT][P_COUNT]={
             /*  U        MD      AS          REL     EQ         AND     OR          (          )       i       $   */
@@ -61,7 +64,9 @@ static const Action PrecedenceTable[P_COUNT][P_COUNT]={
 
 /**
  * @brief Converting token.type to PrecSymbol.
- *
+ * @param token current token 
+ * @param prev previous symbol (to tell unary from binary +/-)
+ * @return symbol used as table index
  */
 static PrecSymbol token_to_symbol(Token token, PrecSymbol prev){
 
@@ -122,7 +127,79 @@ static PrecSymbol token_to_symbol(Token token, PrecSymbol prev){
 
 }
 
-//TODO:
-void expression(void){
+/**
+ * @brief Structure for items in stack.
+ *
+ */
+typedef struct 
+{
+    PrecSymbol symbol;
+    bool is_E;
+    
+}StackItem;
+
+/**
+ * @brief Structure for Stack with number of added items(count).
+ *
+ */
+typedef struct  
+{
+    StackItem items[STACK_SIZE];
+    int count;
+}Stack;
+
+/**
+ * @brief Adding Item on top of stack.
+ * @param s current stack
+ * @param item add on top of stack
+ */
+static void push(Stack *s, StackItem item){
+
+    if (s->count>=STACK_SIZE)
+    {
+        error_exit(ERR_INTERNAL,0,"Stack overflow.");
+    }
+    
+    s->items[s->count]=item;
+    s->count++;
 
 }
+
+/**
+ * @brief Removing item from top of stack.
+ * @param s current stack
+ * @return item removed from stack
+ */
+static StackItem pop (Stack *s){
+    if (s->count==0)
+    {
+        error_exit(ERR_INTERNAL,0,"Pop from empty stack.");
+    }
+    s->count--;
+    return s->items[s->count];
+    
+}
+
+/**
+ * @brief Returns first terminal from top of stack.
+ * @param s current stack
+ * @return terminal symbol for table
+ */
+static PrecSymbol top_terminal(const Stack *s){
+    for (int i = s->count-1; i >= 0; i--)
+    {
+        if (s->items[i].is_E != true)
+        {
+            return s->items[i].symbol;
+        }
+        
+    }
+    error_exit(ERR_INTERNAL,0,"Terminal on stack not found.");
+    return P_DOLLAR;
+}
+
+//TODO:
+void expression(Token *current){
+
+}
+  

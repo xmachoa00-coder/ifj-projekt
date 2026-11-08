@@ -5,9 +5,11 @@
  * Authors: Jeremy Šubrt(xsubrtj00)
  */
 
+ #include "scanner.h"
+
  #ifndef EXPRESSION_H
  #define EXPRESSION_H
 
- void expression(void); 
+ void expression(Token *current); 
 
  #endif

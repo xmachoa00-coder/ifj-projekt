@@ -60,7 +60,7 @@ static void prolog(void) {
 static void parse_return(void) {
   expect(TOKEN_KW_RETURN);
   if (currentT.type != TOKEN_EOL) {
-    expression();
+    expression(&currentT);
   }
   expect(TOKEN_EOL);
 }
@@ -72,7 +72,7 @@ static void parse_return(void) {
 static void parse_assign(void) {
   expect(TOKEN_IDENTIFIER);
   expect(TOKEN_ASSIGN);
-  expression();
+  expression(&currentT);
   expect(TOKEN_EOL);
 }
 
@@ -82,7 +82,7 @@ static void parse_assign(void) {
  */
 static void parse_while(void) {
   expect(TOKEN_KW_WHILE);
-  expression();
+  expression(&currentT);
   expect(TOKEN_KW_DO);
   expect(TOKEN_EOL);
   expect(TOKEN_INDENT);
@@ -96,7 +96,7 @@ static void parse_while(void) {
  */
 static void parse_if(void) {
   expect(TOKEN_KW_IF);
-  expression();
+  expression(&currentT);
   expect(TOKEN_KW_THEN);
   expect(TOKEN_EOL);
   expect(TOKEN_INDENT);
@@ -128,7 +128,7 @@ static void parse_var_def(void) {
   expect(TOKEN_IDENTIFIER);
   ret_type();
   expect(TOKEN_ASSIGN);
-  expression();
+  expression(&currentT);
   expect(TOKEN_EOL);
 }
 
@@ -156,7 +156,7 @@ static void statement(void) {
     if (scanner_peek(0).type == TOKEN_ASSIGN) {
       parse_assign();
     } else {
-      expression();
+      expression(&currentT);
       expect(TOKEN_EOL);
     }
     break;
@@ -166,7 +166,7 @@ static void statement(void) {
     break;
 
   default:
-    expression();
+    expression(&currentT);
     expect(TOKEN_EOL);
     break;
   }
@@ -194,7 +194,7 @@ static void body(void) {
     expect(TOKEN_DEDENT);
 
   } else {
-    // TODO: expression();
+    expression(&currentT);
     expect(TOKEN_EOL);
   }
 }
