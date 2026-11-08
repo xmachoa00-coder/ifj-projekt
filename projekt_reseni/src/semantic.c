@@ -4,15 +4,20 @@
 #include "symtable.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static Symtable *symtable = NULL; // symbol table for semantic analysis
 static Symbol *current_func =
     NULL; // to keep track of the current function for return type checking
-
+static AstNode *program_root = NULL;
+    // function needs to be seen
 static void check_block(AstNode *block);
 static void check_statement(AstNode *stmt);
 static DataType check_expr(AstNode *node);
 static DataType check_call(AstNode *call);
+static bool block_ends_with_return(AstNode *block);
+static void analyze_function(AstNode *func);
+
 
 /* pomocne funkce*/
 static bool is_numeric(DataType type) {
@@ -43,6 +48,97 @@ bool is_allowed_var_type(DataType type) {
           type == TYPE_UNIT);
 }
 
+// here starts checking return function type
+static AstNode *find_func_node(const char *name) {
+  for (AstNode *f = program_root->data.program.first_func; f != NULL; f = f->next) {
+    if (strcmp(f->data.func_def.name, name) == 0) {
+      return f;
+    }
+  }
+  return NULL;
+}
+
+
+
+/*pomocna fce*/
+static AstNode *last_stmt(AstNode *block) {
+  if (block == NULL || block->data.block.first == NULL) return NULL;
+  AstNode *l = block->data.block.first;
+  while (l->next != NULL) l = l->next;
+  return l;
+}
+
+/**
+ * 
+ */
+static bool stmt_ends_with_return(AstNode *stmt) {
+  if (stmt == NULL) {
+    return false;
+  }
+  if (stmt->kind == NODE_RETURN) {
+    return true;
+  }
+  if (stmt->kind == NODE_IF) {
+    AstNode *else_body = stmt->data.if_stmt.else_body;
+    if (else_body == NULL) {
+      return false;
+    }
+    if (!block_ends_with_return(stmt->data.if_stmt.then_body)) {
+      return false;
+    }
+    if (else_body->kind == NODE_IF) {
+      return stmt_ends_with_return(else_body);
+    }
+    return block_ends_with_return(else_body);
+  }
+  return false;
+}
+/**
+ * 
+ */
+static bool block_ends_with_return(AstNode *block) {
+  if (block == NULL || block->data.block.first == NULL) {
+    return false;
+  }
+  AstNode *last = last_stmt(block);
+  if (last == NULL){
+    return false;
+  }
+  return stmt_ends_with_return(last);
+}
+static DataType block_result_type(AstNode *block){
+  AstNode *last = last_stmt(block);
+  if (last == NULL) {
+    return TYPE_UNIT;
+  }
+  switch (last->kind) {
+    case NODE_EXPR_STMT:
+      return last->data.expr_stmt.expr->data_type;
+
+    case NODE_CALL:
+    case NODE_BINARY_OP:
+    case NODE_UNARY_OP:
+    case NODE_IDENT:
+    case NODE_INT_LIT:
+    case NODE_DOUBLE_LIT:
+    case NODE_STRING_LIT:
+    case NODE_UNIT_LIT:
+      return last->data_type;
+
+    case NODE_VAR_DEF:
+    case NODE_ASSIGN:
+    case NODE_WHILE:
+    case NODE_RETURN:
+    case NODE_IF:
+      return TYPE_UNIT;
+
+    default:
+      return TYPE_UNKNOWN;
+  }
+}
+
+//ends
+
 // check function call, but not so sure how and im crying
 static DataType check_call(AstNode *call) {
   Symbol *sym = symtable_lookup_func(symtable, call->data.call.name);
@@ -67,6 +163,15 @@ static DataType check_call(AstNode *call) {
   if (arg_count != sym->param_count) {
     error_exit(ERR_ARGUMENTS, call->line_num, "Incorrect number of arguments");
   }
+  /*ted jsem pridala*/
+  if (!sym->explicit_type && !sym->is_analyzed && !sym->is_builtin) {
+    AstNode *fn = find_func_node(call->data.call.name);
+    if (fn == NULL) {
+      error_exit(ERR_INTERNAL, call->line_num, "Function node not found");
+    }
+    analyze_function(fn);
+  }
+
   if (sym->type == TYPE_UNKNOWN) {
     error_exit(ERR_TYPE, call->line_num, "Return type not inferred");
   }
@@ -245,6 +350,9 @@ static void check_expr_stmt(AstNode *expr) {
   expr->data_type = check_expr(expr->data.expr_stmt.expr);
 }
 
+/**
+ * 
+ */
 static void check_scoped_block(AstNode *block) {
   if (!symtable_push_scope(symtable)) {
     error_exit(ERR_INTERNAL, block ? block->line_num : 0,
@@ -254,6 +362,9 @@ static void check_scoped_block(AstNode *block) {
   symtable_pop_scope(symtable);
 }
 
+/**
+ * 
+ */
 static void check_if(AstNode *if_stmt) {
   DataType cond_type = check_expr(if_stmt->data.if_stmt.condition);
   if (cond_type != TYPE_BOOLEAN) {
@@ -271,6 +382,10 @@ static void check_if(AstNode *if_stmt) {
 
   if_stmt->data_type = TYPE_UNIT; // if statement itself has no value
 }
+
+/**
+ * 
+ */
 static void check_while(AstNode *while_stmt) {
   DataType cond_type = check_expr(while_stmt->data.while_stmt.condition);
   if (cond_type != TYPE_BOOLEAN) {
@@ -280,6 +395,10 @@ static void check_while(AstNode *while_stmt) {
   check_scoped_block(while_stmt->data.while_stmt.body);
   while_stmt->data_type = TYPE_UNIT;
 }
+
+/**
+ * 
+ */
 static void check_return(AstNode *return_stmt) {
   if (current_func == NULL) {
     error_exit(ERR_INTERNAL, return_stmt->line_num,
@@ -305,6 +424,10 @@ static void check_return(AstNode *return_stmt) {
   return_stmt->data_type = current_func->type;
 }
 
+
+/**
+ * 
+ */
 static void check_assign(AstNode *assign_stmt) {
   DataType value_type = check_expr(assign_stmt->data.assign.value);
   Symbol *sym = symtable_lookup_var(symtable, assign_stmt->data.assign.name);
@@ -321,6 +444,7 @@ static void check_assign(AstNode *assign_stmt) {
   assign_stmt->data_type = TYPE_UNIT;
   // Update to unique name? generator needs uniquename?
 }
+
 /**
  * Checks the type of a block node and its statements.
  * @param block The block node to check.
@@ -335,42 +459,111 @@ static void check_block(AstNode *block) {
   }
 }
 
+/*true if every branch of the if statement yields Unit*/
+static bool if_branches_unit(AstNode *stmt) {
+  if (block_result_type(stmt->data.if_stmt.then_body) != TYPE_UNIT) {
+    return false;
+  }
+  AstNode *tmp = stmt->data.if_stmt.else_body;
+  if (tmp == NULL) {
+    return true;                 /* missing else is acting like () */
+  }
+  if (tmp->kind == NODE_IF) {
+    return if_branches_unit(tmp); //rekurze
+  }
+  return block_result_type(tmp) == TYPE_UNIT;
+}
+
+
 /**
  * Checks the type of a function node and its parameters and body.
  * push_scope, parametry přes declare_var (is_mutable = false), check_block
  * těla, pop_scope.
  * @param func The function node to check.
  */
-static void check_function(AstNode *func) {
+static void analyze_function(AstNode *func) {
   // declaring actual function
-  current_func = symtable_lookup_func(symtable, func->data.func_def.name);
-  if (current_func == NULL) {
+  //not sure if sym shouldn be the curr func
+  Symbol *sym = symtable_lookup_func(symtable, func->data.func_def.name);
+  if (sym == NULL) {
     error_exit(ERR_INTERNAL, func->line_num, "Function not found in symtable");
   }
+  if (sym->is_analyzed){
+    return;
+  }
+  if (sym->in_progress){
+    error_exit(ERR_TYPE, func->line_num, "Cycle without expicite type.");
+  }
+  sym->in_progress = true;
+
+  Symbol *tmp_func = current_func;
+  Scope *tmp_scope = symtable_detach_scopes(symtable);
+  current_func = sym;
+
   if (!(symtable_push_scope(symtable))) {
     error_exit(ERR_INTERNAL, func->line_num, "Memory allocation failed");
   }
 
-  Symbol *sym = NULL;
   for (AstNode *param = func->data.func_def.first_param; param != NULL;
        param = param->next) {
+    Symbol *param_sym = NULL;
     SymState state = symtable_declare_var(symtable, param->data.param.name,
-                                          param->data.param.type, false, &sym);
+                                      param->data.param.type, false, &param_sym); 
+    if (param->data.param.type == TYPE_BOOLEAN) {
+      error_exit(ERR_TYPE, param->line_num,
+                 "Parameter cannot be of type Boolean.");
+    }
     if (state == SYM_REDEFINED) {
       error_exit(ERR_REDEFINITION, param->line_num, "Parameter redefined.");
     } else if (state == SYM_NOMEM) {
       error_exit(ERR_INTERNAL, param->line_num, "Memory allocation failed.");
     }
-    if (param->data.param.type == TYPE_BOOLEAN) {
-      error_exit(ERR_TYPE, param->line_num,
-                 "Parameter cannot be of type Boolean.");
-    }
+
   }
-  check_block(func->data.func_def.body);
+  AstNode *body = func->data.func_def.body;
+  check_block(body);
   if (!(symtable_pop_scope(symtable))) {
     error_exit(ERR_INTERNAL, func->line_num, "Memory allocation failed");
   }
-  current_func = NULL; // reset current function after checking
+
+
+  AstNode *last = last_stmt(body);
+//neni uveden typ
+  if (!sym->explicit_type){
+    //neni uveden typ
+    if ((last != NULL) && (last->kind == NODE_IF)){
+      if(!if_branches_unit(last)){
+        error_exit(ERR_TYPE, func->line_num, "if branches must yield Unit");
+      }
+      sym->type = TYPE_UNIT;
+    }else{
+      sym->type = block_result_type(body);
+    }
+    if ((sym->type == TYPE_BOOLEAN )||(sym->type == TYPE_UNKNOWN)){
+      error_exit(ERR_TYPE, func->line_num, "Cannot infer return type");
+    }
+    
+  }
+  //je uveden typ, mozna spojim do else ale ztim ne
+  if (sym->explicit_type){
+    if (sym->type == TYPE_UNIT){
+      //ok, value will be lost
+    }else if (block_ends_with_return(body)){
+      //ok, the paths are returning
+    }else if(last != NULL && last->kind == NODE_IF){
+      error_exit(ERR_TYPE, func->line_num, "if does not return on all paths");
+    }else if(!is_assignable(sym->type, block_result_type(body))){
+      error_exit(ERR_TYPE, func->line_num, "Body type does not match return type");
+    }
+  }
+  if (sym->is_main && (sym->type != TYPE_UNIT)){
+    error_exit(ERR_TYPE, func->line_num, "main must return type Unit.");
+  }
+  sym->in_progress = false;
+  sym->is_analyzed = true;
+  symtable_attach_scopes(symtable, tmp_scope);
+  current_func = tmp_func;
+
 }
 
 /**
@@ -472,6 +665,7 @@ int semantic_analysis(struct AstNode *root) {
   if (root == NULL) {
     error_exit(ERR_INTERNAL, 0, "AST root is NULL");
   }
+  program_root = root;
   symtable = symtable_create();
   if (symtable == NULL) {
     error_exit(ERR_INTERNAL, 0, "Failed to create symbol table");
@@ -482,7 +676,7 @@ int semantic_analysis(struct AstNode *root) {
   for (AstNode *func = root->data.program.first_func; func != NULL;
        func = func->next) {
     if (func->kind == NODE_FUNC_DEF) {
-      check_function(func);
+      analyze_function(func);
     }
   }
 
