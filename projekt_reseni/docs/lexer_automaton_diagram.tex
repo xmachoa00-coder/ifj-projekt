@@ -1,0 +1,96 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usetikzlibrary{automata, positioning, arrows.meta}
+\usepackage{caption}
+
+\begin{document}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    ->, >=Stealth, 
+    node distance=3.8cm and 4.5cm, auto, thick,
+    every state/.style={draw=black, thick, fill=white, minimum size=1.3cm, font=\bfseries},
+    accepting/.style={double distance=2.5pt, thick}
+]
+
+  % stavy
+  \node[state, initial, initial text=] (START) {START};
+
+  % id kw 
+  \node[state, accepting, right=4.5cm of START] (ID) {ID / KW};
+
+  % cisla 
+  \node[state, below right=2.5cm and 4.2cm of START] (INT) {INT};
+  \node[state, right=3.5cm of INT] (DOUBLE) {DOUBLE};
+  \node[state, accepting, right=3.5cm of DOUBLE] (EXP) {EXP};
+
+  % retezce
+  \node[state, above=3.8cm of START] (STR_BODY) {STR};
+  \node[state, left=3.5cm of STR_BODY] (STR_ESC) {ESC};
+  \node[state, accepting, right=4.8cm of STR_BODY] (STR_END) {STR\_OK};
+  \node[state, above=2.2cm of STR_BODY] (MSTR_BODY) {M\_STR};
+
+  % operatory
+  \node[state, below left=3.5cm and 3cm of START] (ASSIGN) {=};
+  \node[state, accepting, left=2.5cm of ASSIGN] (EQ) {==};
+  \node[state, accepting, below=2.2cm of ASSIGN] (ARROW) {$=>$};
+
+  % komentare
+  \node[state, below=3.8cm of START] (SLASH) {/};
+  \node[state, below=2cm of SLASH] (L_COMM) {//};
+  \node[state, right=2.5cm of SLASH] (B_COMM) {/*};
+
+  % atmain
+  \node[state, accepting, left=3.5cm of START] (ATMAIN) {@main};
+
+
+  % prechody
+
+  % 1 id kw
+  \path (START) edge node[above] {[a-zA-Z\_]} (ID)
+        (ID)    edge[loop above] node {[a-zA-Z0-9\_]} (ID);
+
+  % 2 cisla 
+  \path (START)  edge node[above, sloped] {[0-9]} (INT)
+        (START)  edge[bend right=40] node[pos=0.25, below left, sloped] {[.] [0-9]} (DOUBLE)
+        (INT)    edge[loop above] node {[0-9]} (INT)
+        (INT)    edge node[above] {[.] [0-9]} (DOUBLE)
+        (DOUBLE) edge[loop above] node {[0-9]} (DOUBLE)
+        (INT)    edge[bend right=60] node[below] {[eE] [+-]? [0-9]} (EXP)
+        (DOUBLE) edge node[above] {[eE] [+-]? [0-9]} (EXP)
+        (EXP)    edge[loop right] node {[0-9]} (EXP);
+
+  % 3 retezce
+  \path (START)     edge node[left] {''} (STR_BODY)
+        (STR_BODY)  edge[loop below] node[below=4pt] {jiny znak} (STR_BODY)
+        (STR_BODY)  edge[bend left=30] node[above] {\textbackslash} (STR_ESC)
+        (STR_ESC)   edge[bend left=30] node[below] {[n,t,r, '', \textbackslash]} (STR_BODY)
+        (STR_BODY)  edge node[above] {''} (STR_END)
+        (STR_BODY)  edge node[right] {''''} (MSTR_BODY)
+        (MSTR_BODY) edge[loop above] node {jiny znak / \textbackslash n} (MSTR_BODY)
+        (MSTR_BODY) edge[bend left=15] node[above right] {''''''} (STR_END);
+
+  % 4 operatory
+  \path (START)  edge node[above left] {[=]} (ASSIGN)
+        (ASSIGN) edge node[above] {[=]} (EQ)
+        (ASSIGN) edge node[left] {$>$} (ARROW);
+
+  % 5 komentare
+  \path (START)   edge node[left] {[/]} (SLASH)
+        (SLASH)   edge node[right] {[/]} (L_COMM)
+        (L_COMM)  edge[loop below] node {char $\neq$ \textbackslash n} (L_COMM)
+        (SLASH)   edge node[above] {[*]} (B_COMM)
+        (B_COMM)  edge[loop right] node {depth $> 0$} (B_COMM);
+
+  % 6 atmain
+  \path (START)  edge node[above] {[@] ``main''} (ATMAIN);
+
+\end{tikzpicture}
+}
+\caption*{Konečný automat lexikálního analyzátoru (scanner.c)}
+\end{figure}
+
+\end{document}
