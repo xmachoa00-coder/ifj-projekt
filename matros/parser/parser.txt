@@ -52,4 +52,17 @@
 
 <while>             -> KW_WHILE <expr> KW_DO EOL INDENT <statement_list> DEDENT
 
-<if>                -> KW_IF <expr> KW_THEN EOL INDENT <statement_list> DEDENT KW_ELSE EOL INDENT <statement_list> DEDENT
+<if>                -> KW_IF <expr> KW_THEN EOL INDENT <statement_list> DEDENT <else>
+
+<else>              -> KW_ELSE EOL INDENT <statement_list> DEDENT
+                    -> ε
+
+<call>              -> IDENT LRBR <args> RRBR
+
+<args>              -> <expr> <args_add>
+                    -> ε
+
+<args_add>          -> COM <expr> <args_add>
+                    -> ε
+
+
