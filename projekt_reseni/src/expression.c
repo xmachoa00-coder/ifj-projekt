@@ -251,6 +251,29 @@ static void reduce(Stack *s, int line){
 
 }
 
+static void expect_token(Token *current, TokenType token){
+    if (current->type!=token)
+    {
+        error_exit(ERR_SYNTAX,current->line,"Not expected token.");
+    }
+    *current=get_next_token();
+}
+
+static void parse_call(Token *current){
+    expect_token(current,TOKEN_IDENTIFIER);
+    expect_token(current,TOKEN_LPAREN);
+    if (current->type!=TOKEN_RPAREN)
+    {
+        expression(current);
+        while (current->type==TOKEN_COMMA)
+        {
+            expect_token(current,TOKEN_COMMA);
+            expression(current);
+        }
+    }
+    expect_token(current,TOKEN_RPAREN);
+}
+
 //TODO:
 void expression(Token *current){
     Stack s;
@@ -267,6 +290,10 @@ void expression(Token *current){
     {
         top=top_terminal(&s);
         input.symbol=token_to_symbol(*current,prev.symbol);
+        if (input.symbol==P_RPAREN && top==P_DOLLAR)
+        {
+            input.symbol=P_DOLLAR;
+        }   
         input.is_E=false;        
         action=PrecedenceTable[top][input.symbol];
         
@@ -274,9 +301,19 @@ void expression(Token *current){
         {
         case A_SHIFT:
         case A_EQUAL:
-            prev=input;
-            push(&s, prev);
-            *current=get_next_token();
+            if (current->type==TOKEN_IDENTIFIER && scanner_peek(0).type==TOKEN_LPAREN)
+            {
+                parse_call(current);
+                StackItem e;
+                e.is_E=true;
+                e.symbol=P_E;
+                push(&s,e);
+                prev.symbol=P_OPERAND;
+            }else{
+                prev=input;
+                push(&s, prev);
+                *current=get_next_token();
+            }
             break;
         
         case A_REDUCE:
