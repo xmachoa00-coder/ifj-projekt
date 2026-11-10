@@ -29,7 +29,8 @@ typedef enum{
     P_RPAREN,   // )
     P_OPERAND,  // i
     P_DOLLAR,   // $
-    P_COUNT     // 11
+    P_COUNT,     // 11
+    P_E         // for reduced sybols
 }PrecSymbol;
 
 /**
@@ -198,8 +199,109 @@ static PrecSymbol top_terminal(const Stack *s){
     return P_DOLLAR;
 }
 
+static bool is_binary(PrecSymbol symbol){
+    return symbol==P_AND||symbol==P_AS||symbol==P_EQ||symbol==P_MD||symbol==P_OR||symbol==P_REL;
+}
+
+
+static void reduce(Stack *s, int line){
+    StackItem top=s->items[s->count-1];
+    StackItem below=s->items[s->count-2];
+    StackItem e;
+    e.is_E=true;
+    e.symbol=P_E;
+
+    if (top.is_E==false && top.symbol==P_OPERAND)
+    {
+        pop(s);
+        push(s,e);
+        return;
+    }else if (below.symbol==P_U && top.is_E==true)
+    {
+        pop(s);
+        pop(s);
+        push(s,e);
+        return;
+    }
+    else if (s->count>=4)
+    {
+        StackItem third=s->items[s->count-3];
+        if (top.symbol==P_RPAREN && below.is_E==true && third.symbol==P_LPAREN)
+        {
+            pop(s);
+            pop(s);
+            pop(s);
+            push(s,e);
+            return;
+        }else if (top.is_E==true && is_binary(below.symbol) && third.is_E==true)
+        {
+            pop(s);
+            pop(s);
+            pop(s);
+            push(s,e);
+            return;
+        }
+    }
+    
+    
+    error_exit(ERR_SYNTAX,line,"Wrong expression(reduce).");
+    
+    
+    
+
+}
+
 //TODO:
 void expression(Token *current){
+    Stack s;
+    s.count=0;
+    StackItem prev;
+    prev.is_E=false;
+    prev.symbol=P_DOLLAR;
+    push(&s,prev);
+    Action action;
+    PrecSymbol top;
+    StackItem input;
+
+    while (true)
+    {
+        top=top_terminal(&s);
+        input.symbol=token_to_symbol(*current,prev.symbol);
+        input.is_E=false;        
+        action=PrecedenceTable[top][input.symbol];
+        
+        switch (action)
+        {
+        case A_SHIFT:
+        case A_EQUAL:
+            prev=input;
+            push(&s, prev);
+            *current=get_next_token();
+            break;
+        
+        case A_REDUCE:
+            reduce(&s,current->line);
+            break;
+            
+        case A_ERROR:
+            error_exit(ERR_SYNTAX,current->line,"Wrong expression.");
+            break;
+
+        case A_OK:
+            if (s.count==2 && s.items[s.count-1].is_E)
+            {
+                return;
+            }
+            else{
+                error_exit(ERR_SYNTAX,current->line,"Wrong expression.");
+                break;
+            }
+            
+        default:
+            break;
+        }
+    }
+    
 
 }
   
