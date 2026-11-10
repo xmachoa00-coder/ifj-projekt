@@ -3,6 +3,8 @@
 #include "parser.h"
 #include "error.h"
 #include <stdio.h>
+#include "scanner.h"
+
 
 int main(void) {
 
@@ -10,3 +12,4 @@ int main(void) {
   parse();
   
 }
+
