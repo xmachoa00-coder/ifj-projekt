@@ -8,6 +8,7 @@
 #include "expression.h"
 #include "scanner.h"
 #include "error.h"
+#include "ast.h"
 #include <stdbool.h>
 
 #define STACK_SIZE 100
@@ -136,6 +137,8 @@ typedef struct
 {
     PrecSymbol symbol;
     bool is_E;
+    AstNode *node;
+    Token token;
     
 }StackItem;
 
@@ -275,7 +278,7 @@ static void parse_call(Token *current){
 }
 
 //TODO:
-void expression(Token *current){
+AstNode *expression(Token *current){
     Stack s;
     s.count=0;
     StackItem prev;

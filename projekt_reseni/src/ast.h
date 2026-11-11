@@ -8,6 +8,7 @@
 #define AST_H
 #include <stdbool.h>
 
+
 /**
  * @brief Data types of IFJ26 values.
  *
@@ -177,5 +178,8 @@ typedef struct AstNode {
   } data;
 
 } AstNode;
+
+AstNode *ast_new_node(NodeKind kind, int line);
+void ast_free(AstNode *node);
 
 #endif
