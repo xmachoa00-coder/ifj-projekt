@@ -5,9 +5,12 @@
  * Authors: Jeremy Šubrt(xsubrtj00)
  */
 
+
 #ifndef PARSER_H
 #define PARSER_H
 
-void parse(void);
+#include "ast.h"
+
+AstNode *parse(void);
 
 #endif

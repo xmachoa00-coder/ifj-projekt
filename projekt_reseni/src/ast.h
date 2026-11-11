@@ -85,6 +85,7 @@ typedef struct AstNode {
   int line_num;
   DataType data_type;
   struct AstNode *next; // connecting nodes
+  struct AstNode *alloc_next;
 
   union {
     struct {
@@ -95,7 +96,7 @@ typedef struct AstNode {
     struct {
       struct AstNode *condition;
       struct AstNode *then_body;
-      struct AstNode *else_body; // can be NULL (with bool)
+      struct AstNode *else_body; // can be NULL (with bool) or another if
     } if_stmt;
 
     struct {
@@ -183,6 +184,6 @@ typedef struct AstNode {
 } AstNode;
 
 AstNode *ast_new_node(NodeKind kind, int line);
-void ast_free(AstNode *node);
+void ast_free_all(void);
 
 #endif

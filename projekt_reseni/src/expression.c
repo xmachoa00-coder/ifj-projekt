@@ -254,7 +254,6 @@ static OpKind token_to_op(Token token){
     }
 }
 
-
 static void reduce(Stack *s, int line){
     StackItem top=s->items[s->count-1];
     StackItem below=s->items[s->count-2];
@@ -389,7 +388,6 @@ static AstNode *parse_call(Token *current){
     return func;
 }
 
-//TODO:
 AstNode *expression(Token *current){
     Stack s;
     s.count=0;
@@ -422,6 +420,17 @@ AstNode *expression(Token *current){
                 e.node=parse_call(current);
                 e.is_E=true;
                 e.symbol=P_E;
+                push(&s,e);
+                prev.symbol=P_OPERAND;
+            }else if (current->type==TOKEN_LPAREN && scanner_peek(0).type==TOKEN_RPAREN)
+            {
+                AstNode *node=ast_new_node(NODE_UNIT_LIT,current->line);
+                *current=get_next_token();
+                *current=get_next_token();
+                StackItem e;
+                e.is_E=true;
+                e.symbol=P_E;
+                e.node=node;
                 push(&s,e);
                 prev.symbol=P_OPERAND;
             }else{

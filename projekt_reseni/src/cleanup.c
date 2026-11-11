@@ -7,6 +7,7 @@
 
 #include "cleanup.h"
 #include <stdio.h>
+#include "ast.h"
 
 void cleanup_all(void) {
   fprintf(stderr, "[CLEANUP OK]\n"); // temporary message to indicate that
@@ -16,8 +17,8 @@ void cleanup_all(void) {
    *
    * TODO: generator_cleanup();
    * TODO: semantic_cleanup();
-   * TODO: parser_cleanup();      (AST)
    * TODO: symtable_cleanup();
    * TODO: lexer_cleanup();
    */
+  ast_free_all();
 }

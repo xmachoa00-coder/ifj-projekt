@@ -14,8 +14,8 @@
 #include <string.h>
 
 static Token currentT;
-static void ret_type(void);
-static void statement_list(void);
+static DataType ret_type(void);
+static AstNode *statement_list(void);
 
 /**
  * @brief Loads the next token from the scanner into currentT.
@@ -45,8 +45,10 @@ static void prolog(void) {
   expect(TOKEN_KW_IMPORT);
   if (currentT.type != TOKEN_IDENTIFIER ||
       strcmp(currentT.string_value, "ifj26") != 0) {
+    free(currentT.string_value);
     error_exit(ERR_SYNTAX, currentT.line, "Wrong programming language.");
   }
+  free(currentT.string_value);
   expect(TOKEN_IDENTIFIER);
   expect(TOKEN_DOT);
   expect(TOKEN_MULTIPLY);
@@ -54,82 +56,126 @@ static void prolog(void) {
 }
 
 /**
+ * @brief Controlling end of statement.
+ *
+ */
+static void end_of_statement(void){
+    if (currentT.type==TOKEN_EOL)
+    {
+        expect(TOKEN_EOL);
+    }else if (currentT.type==TOKEN_SEMICOLON)
+    {
+        expect(TOKEN_SEMICOLON);
+    }else{
+        error_exit(ERR_SYNTAX,currentT.line,"Wrong end of statement.");
+    }
+    
+    
+}
+
+
+/**
  * @brief Controlling return statement.
  *
  */
-static void parse_return(void) {
+static AstNode *parse_return(void) {
+  AstNode *re=ast_new_node(NODE_RETURN,currentT.line);
   expect(TOKEN_KW_RETURN);
-  if (currentT.type != TOKEN_EOL) {
-    expression(&currentT);
+  if (currentT.type != TOKEN_EOL && currentT.type!= TOKEN_SEMICOLON) {
+    re->data.return_stmt.value = expression(&currentT);
   }
-  expect(TOKEN_EOL);
+  end_of_statement();
+  return re;
 }
 
 /**
  * @brief Controlling assign.
  *
  */
-static void parse_assign(void) {
+static AstNode *parse_assign(void) {
+  AstNode *as=ast_new_node(NODE_ASSIGN,currentT.line);
+  as->data.assign.name=currentT.string_value;    
   expect(TOKEN_IDENTIFIER);
   expect(TOKEN_ASSIGN);
-  expression(&currentT);
-  expect(TOKEN_EOL);
+  as->data.assign.value=expression(&currentT);
+  end_of_statement();
+  return as;
 }
 
 /**
  * @brief Controlling while cycle.
  *
  */
-static void parse_while(void) {
+static AstNode* parse_while(void) {
+  AstNode *wh=ast_new_node(NODE_WHILE,currentT.line);
   expect(TOKEN_KW_WHILE);
-  expression(&currentT);
+  wh->data.while_stmt.condition=expression(&currentT);
   expect(TOKEN_KW_DO);
   expect(TOKEN_EOL);
   expect(TOKEN_INDENT);
-  statement_list();
+  wh->data.while_stmt.body=statement_list();
   expect(TOKEN_DEDENT);
+  return wh;
 }
 
 /**
  * @brief Controlling if, else, else if.
  *
  */
-static void parse_if(void) {
+static AstNode *parse_if(void) {
+  AstNode *node_if=ast_new_node(NODE_IF,currentT.line);
   expect(TOKEN_KW_IF);
-  expression(&currentT);
+  node_if->data.if_stmt.condition=expression(&currentT);
   expect(TOKEN_KW_THEN);
   expect(TOKEN_EOL);
   expect(TOKEN_INDENT);
-  statement_list();
+  node_if->data.if_stmt.then_body=statement_list();
   expect(TOKEN_DEDENT);
   if (currentT.type == TOKEN_KW_ELSE) {
     expect(TOKEN_KW_ELSE);
     if (currentT.type == TOKEN_KW_IF) {
-      parse_if();
+      node_if->data.if_stmt.else_body=parse_if();
     } else {
       expect(TOKEN_EOL);
       expect(TOKEN_INDENT);
-      statement_list();
+      node_if->data.if_stmt.else_body=statement_list();
       expect(TOKEN_DEDENT);
     }
   }
+  return node_if;
 }
 
 /**
  * @brief Controlling var or val structure.
  *
  */
-static void parse_var_def(void) {
+static AstNode *parse_var_def(void) {
+  AstNode * va=ast_new_node(NODE_VAR_DEF,currentT.line);
   if (currentT.type == TOKEN_KW_VAR) {
-    expect(TOKEN_KW_VAR);
+     va->data.var_def.is_mutable=true;
+     expect(TOKEN_KW_VAR);
   } else {
+    va->data.var_def.is_mutable=false;
     expect(TOKEN_KW_VAL);
   }
+  va->data.var_def.name=currentT.string_value;
   expect(TOKEN_IDENTIFIER);
-  ret_type();
+  va->data.var_def.declared_type=ret_type();
   expect(TOKEN_ASSIGN);
-  expression(&currentT);
-  expect(TOKEN_EOL);
+  va->data.var_def.value=expression(&currentT);
+  end_of_statement();
+  return va;
+}
+
+/**
+ * @brief creating AST for NODE_EXPR_STMT.
+ *
+ */
+static AstNode *node_expr_stmt(void){
+    AstNode *expr=ast_new_node(NODE_EXPR_STMT,currentT.line);
+    expr->data.expr_stmt.expr=expression(&currentT);
+    end_of_statement();
+    return expr;
 }
 
 /**
@@ -137,38 +183,31 @@ static void parse_var_def(void) {
  *
  * Using switch and calls expression.
  */
-static void statement(void) {
+static AstNode *statement(void) {
   switch (currentT.type) {
   case TOKEN_KW_VAL:
   case TOKEN_KW_VAR:
-    parse_var_def();
-    break;
+    return parse_var_def();
 
   case TOKEN_KW_WHILE:
-    parse_while();
-    break;
+    return parse_while();
 
   case TOKEN_KW_IF:
-    parse_if();
-    break;
+    return parse_if();
 
   case TOKEN_IDENTIFIER:
     if (scanner_peek(0).type == TOKEN_ASSIGN) {
-      parse_assign();
+      return parse_assign();
     } else {
-      expression(&currentT);
-      expect(TOKEN_EOL);
+      return node_expr_stmt();
     }
     break;
 
   case TOKEN_KW_RETURN:
-    parse_return();
-    break;
+    return parse_return();
 
   default:
-    expression(&currentT);
-    expect(TOKEN_EOL);
-    break;
+    return node_expr_stmt();    
   }
 }
 
@@ -176,120 +215,184 @@ static void statement(void) {
  * @brief Controlling list of statements.
  *
  */
-static void statement_list(void) {
+static AstNode *statement_list(void) {
+  AstNode *list=ast_new_node(NODE_BLOCK,currentT.line);
+  AstNode *first=NULL;
+  AstNode *last=first;
   while (currentT.type != TOKEN_DEDENT) {
-    statement();
+    AstNode *w =statement();
+    if (first==NULL)
+    {
+        first=w;
+    }else{
+        last->next=w;
+    }
+    last=w;
   }
+  list->data.block.first=first;
+  return list;
 }
 
 /**
  * @brief Controlling body in function.
  *
  */
-static void body(void) {
+static AstNode *body(void) {
+  AstNode * bo=NULL;
   if (currentT.type == TOKEN_EOL) {
     expect(TOKEN_EOL);
     expect(TOKEN_INDENT);
-    statement_list();
+    bo=statement_list();
     expect(TOKEN_DEDENT);
+    return bo;
 
   } else {
-    expression(&currentT);
-    expect(TOKEN_EOL);
+    bo=ast_new_node(NODE_BLOCK,currentT.line);
+    bo->data.block.first=node_expr_stmt();
+    return bo;
   }
+ 
 }
 
 /**
  * @brief Controllimg data type in functions.
  *
  */
-static void data_type(void) {
-  if (currentT.type == TOKEN_KW_INT || currentT.type == TOKEN_KW_DOUBLE ||
-      currentT.type == TOKEN_KW_STRING || currentT.type == TOKEN_KW_UNIT ||
-      currentT.type == TOKEN_KW_BOOLEAN) {
-    advance();
-  } else {
-    error_exit(ERR_SYNTAX, currentT.line, "Unknown data type.");
-  }
+static DataType data_type(void) {
+  switch (currentT.type)
+        {
+        case TOKEN_KW_INT:
+            advance();
+            return TYPE_INT;
+    
+        case TOKEN_KW_DOUBLE:
+            advance();
+            return TYPE_DOUBLE;
+
+        case TOKEN_KW_STRING:
+            advance();
+            return TYPE_STRING;
+
+        case TOKEN_KW_BOOLEAN:
+            advance();
+            return TYPE_BOOLEAN;
+
+        case TOKEN_KW_UNIT:
+            advance();
+            return TYPE_UNIT;
+
+        default:
+            error_exit(ERR_SYNTAX, currentT.line, "Unknown data type.");
+            return TYPE_UNKNOWN;
+        }
+    
 }
 
 /**
  * @brief Controlling return type of function.
  *
  */
-static void ret_type(void) {
+static DataType ret_type(void) {
   if (currentT.type == TOKEN_COLON) {
     expect(TOKEN_COLON);
-    data_type();
+    return data_type();
   }
+  return TYPE_UNKNOWN;
 }
 
 /**
  * @brief Controlling one parametr in function.
  *
  */
-static void param_one(void) {
+static AstNode *param_one(void) {
+  AstNode *pa=ast_new_node(NODE_PARAM,currentT.line);
+  pa->data.param.name=currentT.string_value;
   expect(TOKEN_IDENTIFIER);
   expect(TOKEN_COLON);
-  data_type();
+  pa->data.param.type=data_type();
+  return pa;
 }
 
 /**
  * @brief Controlling list of parametrs in function.
  *
  */
-static void param(void) {
+static AstNode *param(void) {
+  AstNode *last=NULL;
+  AstNode *first=NULL;
   if (currentT.type == TOKEN_IDENTIFIER) {
-    param_one();
+    first=param_one();
+    last=first;
     while (currentT.type == TOKEN_COMMA) {
       expect(TOKEN_COMMA);
-      param_one();
+      last->next=param_one();
+      last=last->next;
+      
     }
   }
+  return first;
 }
 
 /**
  * @brief Controlling function.
  *
  */
-static void function(void) {
+static AstNode* function(void) {
+  AstNode *fun=ast_new_node(NODE_FUNC_DEF,currentT.line);
   if (currentT.type == TOKEN_ATMAIN) {
+    fun->data.func_def.is_main=true;
     expect(TOKEN_ATMAIN);
     if (currentT.type == TOKEN_EOL) {
       expect(TOKEN_EOL);
     }
   }
   expect(TOKEN_KW_DEF);
+  fun->data.func_def.name=currentT.string_value;
   expect(TOKEN_IDENTIFIER);
   expect(TOKEN_LPAREN);
-  param();
+  fun->data.func_def.first_param=param();
   expect(TOKEN_RPAREN);
-  ret_type();
+  fun->data.func_def.return_type=ret_type();
   expect(TOKEN_ASSIGN);
-  body();
+  fun->data.func_def.body=body();
+
+  return fun;
 }
 
 /**
  * @brief Controlling list of function.
  *
  */
-static void function_list(void) {
+static AstNode *function_list(void) {
+  AstNode *first=NULL;
+  AstNode *last=NULL;
+
   while (currentT.type == TOKEN_ATMAIN || currentT.type == TOKEN_KW_DEF) {
-    function();
+    if (first==NULL)
+    {
+        first=function();
+        last=first;
+    }else{
+        last->next=function();
+        last=last->next;
+    }
   }
+  return first;
 }
 
 /**
  * @brief Controlling the program.
  *
  */
-static void program(void) {
+static AstNode *program(void) {
+  AstNode * pro=ast_new_node(NODE_PROGRAM,currentT.line);
   prolog();
-  function_list();
+  pro->data.program.first_func=function_list();
   expect(TOKEN_EOF);
+  return pro;
 }
 
-void parse(void) {
+AstNode *parse(void) {
   advance();
-  program();
+  return program();
 }

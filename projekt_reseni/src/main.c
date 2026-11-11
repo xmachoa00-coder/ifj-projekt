@@ -7,7 +7,7 @@
 int main(void) {
 
   scanner_init(stdin);
-  parse();
+  AstNode *tree=parse();
   
   cleanup_all();
   return 0;
