@@ -206,6 +206,54 @@ static bool is_binary(PrecSymbol symbol){
     return symbol==P_AND||symbol==P_AS||symbol==P_EQ||symbol==P_MD||symbol==P_OR||symbol==P_REL;
 }
 
+static OpKind token_to_op(Token token){
+    switch (token.type)
+    {
+    case TOKEN_PLUS:
+        return OP_ADD;
+
+    case TOKEN_MINUS:
+        return OP_NEG;
+
+    case TOKEN_MULTIPLY:
+        return OP_MUL;
+
+    case TOKEN_DIVIDE:
+        return OP_DIV;
+
+    case TOKEN_EQ:
+        return OP_EQ;
+
+    case TOKEN_GE:
+        return OP_GE;
+
+    case TOKEN_GT:
+        return OP_GT;
+
+    case TOKEN_LE:
+        return OP_LE;
+    
+    case TOKEN_LT:
+        return OP_LT;
+    
+    case TOKEN_NOT:
+        return OP_NOT;
+
+    case TOKEN_AND:
+        return OP_AND;
+
+    case TOKEN_OR:
+        return OP_OR;
+    
+    case TOKEN_CONCAT:
+        return OP_CONC;
+
+    default:
+        error_exit(ERR_INTERNAL,0,"Unknown binary oprator.");
+        return OP_ADD;
+    }
+}
+
 
 static void reduce(Stack *s, int line){
     StackItem top=s->items[s->count-1];
@@ -216,11 +264,57 @@ static void reduce(Stack *s, int line){
 
     if (top.is_E==false && top.symbol==P_OPERAND)
     {
+        AstNode *n;
+        switch (top.token.type)
+        {
+        case TOKEN_INT_LITERAL:
+            n=ast_new_node(NODE_INT_LIT,top.token.line);
+            n->data.int_lit.val=top.token.integer_value;
+            break;
+        
+        case TOKEN_DOUBLE_LITERAL:
+            n=ast_new_node(NODE_DOUBLE_LIT,top.token.line);
+            n->data.double_lit.val=top.token.double_value;
+            break;
+        
+        case TOKEN_STRING_LITERAL:
+            n=ast_new_node(NODE_STRING_LIT,top.token.line);
+            n->data.string_lit.val=top.token.string_value;
+            break;
+
+        case TOKEN_IDENTIFIER:
+            n=ast_new_node(NODE_IDENT,top.token.line);
+            n->data.ident.name=top.token.string_value;
+            break;
+
+        default:
+            //TODO: ast-extensions BOOL
+            n=NULL;
+            break;
+        }
+        
+        e.node=n;
         pop(s);
         push(s,e);
         return;
     }else if (below.symbol==P_U && top.is_E==true)
     {
+        if (below.token.type==TOKEN_PLUS)
+        {
+            e.node=top.node;
+        }else{
+             AstNode *u_op;
+            u_op=ast_new_node(NODE_UNARY_OP,below.token.line);
+            u_op->data.unary_op.val=top.node;
+            if (below.token.type==TOKEN_MINUS)
+            {
+                u_op->data.unary_op.op=OP_NEG;
+            }else{
+                u_op->data.unary_op.op=OP_NOT;
+            }
+
+            e.node=u_op;
+        }
         pop(s);
         pop(s);
         push(s,e);
@@ -231,6 +325,7 @@ static void reduce(Stack *s, int line){
         StackItem third=s->items[s->count-3];
         if (top.symbol==P_RPAREN && below.is_E==true && third.symbol==P_LPAREN)
         {
+            e.node=below.node;
             pop(s);
             pop(s);
             pop(s);
@@ -238,6 +333,12 @@ static void reduce(Stack *s, int line){
             return;
         }else if (top.is_E==true && is_binary(below.symbol) && third.is_E==true)
         {
+            AstNode *op;
+            op=ast_new_node(NODE_BINARY_OP,below.token.line);
+            op->data.binary_op.valR=top.node;
+            op->data.binary_op.valL=third.node;
+            op->data.binary_op.op=token_to_op(below.token);
+            e.node=op;
             pop(s);
             pop(s);
             pop(s);
@@ -262,19 +363,30 @@ static void expect_token(Token *current, TokenType token){
     *current=get_next_token();
 }
 
-static void parse_call(Token *current){
+static AstNode *parse_call(Token *current){
+    AstNode *list=NULL;
+    AstNode *last;
+    int cline=current->line;
+    char *name=current->string_value;
     expect_token(current,TOKEN_IDENTIFIER);
     expect_token(current,TOKEN_LPAREN);
     if (current->type!=TOKEN_RPAREN)
     {
-        expression(current);
+        list=expression(current);
+        last=list;
         while (current->type==TOKEN_COMMA)
         {
             expect_token(current,TOKEN_COMMA);
-            expression(current);
+            AstNode *help=expression(current);
+            last->next=help;
+            last=help;
         }
     }
     expect_token(current,TOKEN_RPAREN);
+    AstNode * func=ast_new_node(NODE_CALL,cline);
+    func->data.call.first_arg=list;
+    func->data.call.name=name;
+    return func;
 }
 
 //TODO:
@@ -305,14 +417,15 @@ AstNode *expression(Token *current){
         case A_SHIFT:
         case A_EQUAL:
             if (current->type==TOKEN_IDENTIFIER && scanner_peek(0).type==TOKEN_LPAREN)
-            {
-                parse_call(current);
+            {   
                 StackItem e;
+                e.node=parse_call(current);
                 e.is_E=true;
                 e.symbol=P_E;
                 push(&s,e);
                 prev.symbol=P_OPERAND;
             }else{
+                input.token = *current; 
                 prev=input;
                 push(&s, prev);
                 *current=get_next_token();
@@ -330,7 +443,7 @@ AstNode *expression(Token *current){
         case A_OK:
             if (s.count==2 && s.items[s.count-1].is_E)
             {
-                return;
+                return s.items[s.count-1].node;
             }
             else{
                 error_exit(ERR_SYNTAX,current->line,"Wrong expression.");
@@ -341,6 +454,7 @@ AstNode *expression(Token *current){
             break;
         }
     }
+    return NULL; 
     
 
 }

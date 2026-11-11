@@ -6,10 +6,11 @@
  */
 
  #include "scanner.h"
+ #include "ast.h"
 
  #ifndef EXPRESSION_H
  #define EXPRESSION_H
 
- void expression(Token *current); 
+ AstNode *expression(Token *current); 
 
  #endif

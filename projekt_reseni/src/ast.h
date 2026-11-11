@@ -42,7 +42,10 @@ typedef enum {
   OP_MUL,
   OP_GT, // >
   OP_DIV,
-  OP_GE // >=
+  OP_GE, // >=
+  OP_AND, // &&
+  OP_OR, // ||
+  OP_CONC // ++
 
 } OpKind;
 
