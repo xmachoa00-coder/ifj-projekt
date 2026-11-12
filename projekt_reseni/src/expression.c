@@ -213,7 +213,7 @@ static OpKind token_to_op(Token token){
         return OP_ADD;
 
     case TOKEN_MINUS:
-        return OP_NEG;
+        return OP_SUB;
 
     case TOKEN_MULTIPLY:
         return OP_MUL;
@@ -236,9 +236,6 @@ static OpKind token_to_op(Token token){
     case TOKEN_LT:
         return OP_LT;
     
-    case TOKEN_NOT:
-        return OP_NOT;
-
     case TOKEN_AND:
         return OP_AND;
 
