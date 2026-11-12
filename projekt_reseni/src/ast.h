@@ -47,6 +47,7 @@ typedef enum {
   OP_OR, // ||
   OP_CONC // ++
 
+
 } OpKind;
 
 /**
@@ -71,7 +72,9 @@ typedef enum {
   NODE_DOUBLE_LIT,
   NODE_STRING_LIT,
   NODE_UNIT_LIT,
-  NODE_EXPR_STMT
+  NODE_EXPR_STMT,
+  NODE_FOR,
+  NODE_BOOL_LIT
 
 } NodeKind;
 
@@ -92,6 +95,10 @@ typedef struct AstNode {
       struct AstNode *condition;
       struct AstNode *body;
     } while_stmt;
+
+    struct {
+      bool val;
+    } bool_lit;
 
     struct {
       struct AstNode *condition;
@@ -151,7 +158,7 @@ typedef struct AstNode {
     } expr_stmt;
 
     struct {
-      struct AstNode *first; 
+      struct AstNode *first;
     } block;
 
     struct {
@@ -176,6 +183,16 @@ typedef struct AstNode {
     struct {
       struct AstNode *first_func;
     } program;
+
+    struct {
+      struct AstNode *body;
+      char *var_name;
+      struct AstNode *value_from;
+      struct AstNode *value_to;
+      bool until_to;               // true = until,false = to
+      struct AstNode *jump;        // step,NULL if no "by"
+      struct AstNode *first_guard; // first guard, other via next
+    } for_stmt;
 
     // TODO: extended functions
 
