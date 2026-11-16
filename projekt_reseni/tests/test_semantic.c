@@ -259,6 +259,11 @@ case 24: /* 3: variable declared inside while is invisible outside */
         func("run", TYPE_UNIT, true, NULL, block(unit_lit()))
     ));
     break;
+  case 27: /* 3: error inside nested analysis of a function without type */
+  root = program(chain(
+      main_with(var_def("a", TYPE_UNKNOWN, false, call("f", NULL))),
+      func("f", TYPE_UNKNOWN, false, NULL, block(ident("undefined_var")))));
+    break;
   default:
     fprintf(stderr, "unknown case\n");
     return 99;

@@ -53,7 +53,7 @@ static bool is_assignable(DataType target, DataType value) {
 /* Support func, check allowed var type*/
 static bool is_allowed_var_type(DataType type) {
   return (type == TYPE_INT || type == TYPE_DOUBLE || type == TYPE_STRING ||
-          type == TYPE_UNIT);
+          type == TYPE_UNIT|| type == TYPE_BOOLEAN);
 }
 
 /* Goes through ast and looks for func node */
@@ -177,11 +177,7 @@ static DataType check_call(AstNode *call) {
       error_exit(ERR_ARGUMENTS, call->line_num, "Too many arguments");
     }
     DataType arg_type = check_expr(arg);
-    if (sym->accepts_any) {
-      if (arg_type == TYPE_BOOLEAN) {
-        error_exit(ERR_ARGUMENTS, call->line_num, "Boolean not allowed");
-      }
-    } else if (!is_assignable(sym->param_types[arg_count], arg_type)) {
+    if ((!sym->accepts_any) && (!is_assignable(sym->param_types[arg_count], arg_type))) {
       error_exit(ERR_ARGUMENTS, call->line_num, "Argument type mismatch");
     }
     arg_count++;
@@ -320,6 +316,15 @@ static DataType check_binary_op(AstNode *expr) {
     }
     t = TYPE_BOOLEAN;
     break;
+  //BOOLTHEN
+  case OP_AND:
+  case OP_OR:
+    if (l != TYPE_BOOLEAN || r != TYPE_BOOLEAN) {
+      error_exit(ERR_TYPE, expr->line_num,
+                 "Logical operators require Boolean operands");
+    }
+    t = TYPE_BOOLEAN;
+    break;
   default:
     error_exit(ERR_INTERNAL, expr->line_num, "Unknown binary operator");
   }
@@ -354,9 +359,20 @@ static DataType check_expr(AstNode *expr) {
     replace_with_unique_name(&expr->data.ident.name, sym->unique_name, expr->line_num);
     return expr->data_type;
   }
+  //BOOLTHEN - bool is alowed
+  case NODE_BOOL_LIT:
+    expr->data_type = TYPE_BOOLEAN;
+    return TYPE_BOOLEAN;
   // unary operator: only numeric negation, the type is unchanged
   case NODE_UNARY_OP: {
     DataType operand_type = check_expr(expr->data.unary_op.val);
+    if (expr->data.unary_op.op == OP_NOT) {
+      if (operand_type != TYPE_BOOLEAN) {
+        error_exit(ERR_TYPE, expr->line_num, "Operand of ! must be Boolean");
+      }
+      expr->data_type = TYPE_BOOLEAN;
+      return TYPE_BOOLEAN;
+    }
     if (expr->data.unary_op.op != OP_NEG || !is_numeric(operand_type)) {
       error_exit(ERR_TYPE, expr->line_num, "Operand must be numeric");
     }
@@ -538,10 +554,7 @@ static void analyze_function(AstNode *func) {
                              param->data.param.type, false, &param_sym);
 
     check_decl_state(state, param->line_num, "Parameter redefined.");
-    if (param->data.param.type == TYPE_BOOLEAN) {
-      error_exit(ERR_TYPE, param->line_num,
-                 "Parameter cannot be of type Boolean.");
-    }
+    // here deleted bc. BOOLTHEN
     replace_with_unique_name(&param->data.param.name, param_sym->unique_name, param->line_num);
   }
   // check the body, then close the scope
@@ -564,7 +577,7 @@ static void analyze_function(AstNode *func) {
     } else {
       sym->type = block_result_type(body);
     }
-    if ((sym->type == TYPE_BOOLEAN) || (sym->type == TYPE_UNKNOWN)) {
+    if ((sym->type == TYPE_UNKNOWN)) {
       error_exit(ERR_TYPE, func->line_num, "Cannot infer return type");
     }
   }

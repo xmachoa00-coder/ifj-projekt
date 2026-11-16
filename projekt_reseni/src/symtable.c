@@ -360,6 +360,9 @@ static bool add_builtins(Symtable *st) {
                             false)) {
     return false;
   }
+  if (!add_builtin_function(st, "readBoolean", TYPE_BOOLEAN, NULL, 0, false)) {
+    return false;
+  }
   return true;
 }
 /* looks up a variable in the symbol table, searching through scopes */
