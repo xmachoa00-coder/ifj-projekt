@@ -1,0 +1,68 @@
+<program>           -> <prolog> <function_list> EOF
+
+<prolog>            -> IMPORT IDENT DOT MUL EOL
+
+<function_list>     -> <function> <function_list>
+                    -> ε
+
+<function>          -> <main_opt> DEF IDENT LRBR <in_barcket> RRBR <ret_type_opt> ASSIGN <body>
+
+<data_type>         -> DT_INT
+                    -> DT_DOUBLE
+                    -> DT_STRING
+                    -> DT_BOOLEAN   #BOOLTHEAN
+                    -> DT_UNIT
+
+<in_barcket>        -> <list>
+
+<main_opt>          -> AT_MAIN <eol_opt>
+                    -> ε
+
+<eol_opt>           -> EOL
+                    -> ε
+
+<ret_type_opt>      ->COLON <data_type>
+                    -> ε               
+
+<list>              -> IDENT COLON <data_type> <list_add>
+                    ->ε
+<list_add>          -> COM IDENT COLON <data_type> <list_add>
+                    -> ε
+
+<body>              -> <expr> EOL
+                    -> EOL INDENT <statement_list> DEDENT
+
+<statement_list>    -> <statement> <statement_add>
+
+<statement>         -> VAL IDENT <ret_type_opt> ASSIGN <expr> EOL
+                    -> VAR IDENT <ret_type_opt> ASSIGN <expr> EOL
+                    -> <ret> 
+                    -> <while>
+                    -> <if>
+                    -> IDENT ASSIGN <expr> EOL
+                    -> <expr> EOL   # both can start with IDENT
+
+<statement_add>     -> <statement> <statement_add>
+                    -> ε
+
+<ret>               -> RETURN <expr_opt> EOL
+
+<expr_opt>          -> <expr>
+                    -> ε
+
+<while>             -> KW_WHILE <expr> KW_DO EOL INDENT <statement_list> DEDENT
+
+<if>                -> KW_IF <expr> KW_THEN EOL INDENT <statement_list> DEDENT <else>
+
+<else>              -> KW_ELSE EOL INDENT <statement_list> DEDENT
+                    -> ε
+
+<call>              -> IDENT LRBR <args> RRBR
+
+<args>              -> <expr> <args_add>
+                    -> ε
+
+<args_add>          -> COM <expr> <args_add>
+                    -> ε
+
+

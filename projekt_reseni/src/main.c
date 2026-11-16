@@ -1,12 +1,15 @@
 #include "cleanup.h"
+#include "scanner.h"
+#include "parser.h"
 #include "error.h"
 #include <stdio.h>
-#include "scanner.h"
-
 
 int main(void) {
-  // Prozatímní testovací výpis
-  printf("Hello, World!\n");
-  cleanup_all(); // Call cleanup before exiting
+
+  scanner_init(stdin);
+  AstNode *tree=parse();
+  
+  cleanup_all();
   return 0;
 }
+
