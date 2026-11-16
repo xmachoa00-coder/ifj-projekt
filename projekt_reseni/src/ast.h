@@ -8,6 +8,7 @@
 #define AST_H
 #include <stdbool.h>
 
+
 /**
  * @brief Data types of IFJ26 values.
  *
@@ -41,7 +42,11 @@ typedef enum {
   OP_MUL,
   OP_GT, // >
   OP_DIV,
-  OP_GE // >=
+  OP_GE, // >=
+  OP_AND, // &&
+  OP_OR, // ||
+  OP_CONC // ++
+
 
 } OpKind;
 
@@ -67,7 +72,9 @@ typedef enum {
   NODE_DOUBLE_LIT,
   NODE_STRING_LIT,
   NODE_UNIT_LIT,
-  NODE_EXPR_STMT
+  NODE_EXPR_STMT,
+  NODE_FOR,
+  NODE_BOOL_LIT
 
 } NodeKind;
 
@@ -81,6 +88,7 @@ typedef struct AstNode {
   int line_num;
   DataType data_type;
   struct AstNode *next; // connecting nodes
+  struct AstNode *alloc_next;
 
   union {
     struct {
@@ -89,9 +97,13 @@ typedef struct AstNode {
     } while_stmt;
 
     struct {
+      bool val;
+    } bool_lit;
+
+    struct {
       struct AstNode *condition;
       struct AstNode *then_body;
-      struct AstNode *else_body; // can be NULL (with bool)
+      struct AstNode *else_body; // can be NULL (with bool) or another if
     } if_stmt;
 
     struct {
@@ -172,10 +184,23 @@ typedef struct AstNode {
       struct AstNode *first_func;
     } program;
 
+    struct {
+      struct AstNode *body;
+      char *var_name;
+      struct AstNode *value_from;
+      struct AstNode *value_to;
+      bool until_to;               // true = until,false = to
+      struct AstNode *jump;        // step,NULL if no "by"
+      struct AstNode *first_guard; // first guard, other via next
+    } for_stmt;
+
     // TODO: extended functions
 
   } data;
 
 } AstNode;
+
+AstNode *ast_new_node(NodeKind kind, int line);
+void ast_free_all(void);
 
 #endif
