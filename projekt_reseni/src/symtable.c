@@ -21,19 +21,27 @@ typedef struct Scope {
   HashTable *symbols;
 } Scope;
 /**
- * @brief Represents the symbol table.
+ * @brief Node of a stack of detached scope stacks (needed, because of memory
+ * leak in semantic analysis)
+ */
+typedef struct Detached {
+  Scope *scopes;         /*top of the detached stack of scopes */
+  struct Detached *next; /*previously detached stack (LIFO order)*/
+} Detached;
+/**
+ * @brief Represents the symbol table
  */
 typedef struct Symtable {
   int unic_count;
   HashTable *function;
   Scope *top;
+  Detached *detached;
 } Symtable;
 
 // Global variable to keep track of the active symbol table
 static Symtable *active_table = NULL;
 
-// Forward declaration of the function to add built-in functions to the symbol
-// table
+// Forward declaration of the function
 static bool add_builtins(Symtable *st);
 
 /* Frees the memory allocated for a symbol */
@@ -47,36 +55,38 @@ static void free_symbol(void *p) {
   free(sym->param_types);
   free(sym);
 }
+
 /* Pushes a new scope onto the symbol table */
 bool symtable_push_scope(Symtable *st) {
   if (st == NULL) {
     return false;
   }
-  Scope *scope = malloc(sizeof(Scope)); // alokace paměti pro nový scope
+  Scope *scope = malloc(sizeof(Scope)); // allocate mem for new scope
   if (!scope) {
     return false;
   }
-  scope->symbols =
-      ht_create(SCOPE_CAPACITY); // vytvoření nové hash tabulky pro symboly
+  scope->symbols = ht_create(SCOPE_CAPACITY);
   if (!scope->symbols) {
     free(scope);
     return false;
   }
-  scope->parent = st->top; // nastavení rodičovského scope
-  st->top = scope;         // aktualizace aktuálního scope
+  scope->parent = st->top; // set parent scope
+  st->top = scope;
   return true;
 }
+
 /* Pops the current scope from the symbol table */
 bool symtable_pop_scope(Symtable *st) {
   if (st == NULL || st->top == NULL) {
     return false;
   }
-  Scope *old = st->top;                   // uložení aktuálního scope
-  st->top = old->parent;                  // nastavení aktuálního scope na rodič
-  ht_destroy(&old->symbols, free_symbol); // zničení hash tabulky symbol
-  free(old);                              // uvolnění paměti pro starý scope
+  Scope *old = st->top;
+  st->top = old->parent;
+  ht_destroy(&old->symbols, free_symbol);
+  free(old);
   return true;
 }
+
 /* Creates a new symbol table */
 Symtable *symtable_create(void) {
   Symtable *st = calloc(1, sizeof(Symtable));
@@ -98,6 +108,7 @@ Symtable *symtable_create(void) {
   active_table = st;
   return st;
 }
+
 /* Destroys the symbol table and frees all associated memory */
 void symtable_destroy(Symtable *st) {
   if (st == NULL) {
@@ -106,6 +117,18 @@ void symtable_destroy(Symtable *st) {
   while (st->top != NULL) {
     symtable_pop_scope(st);
   }
+  // free all allocated mem for all symtables
+  while (st->detached != NULL) {
+    Detached *d = st->detached;
+    st->detached = d->next;
+    while (d->scopes != NULL) {
+      Scope *old = d->scopes;
+      d->scopes = old->parent;
+      ht_destroy(&old->symbols, free_symbol);
+      free(old);
+    }
+    free(d);
+  }
   ht_destroy(&st->function, free_symbol);
   if (active_table == st) {
     active_table = NULL;
@@ -113,17 +136,33 @@ void symtable_destroy(Symtable *st) {
   free(st);
 }
 
+/* Detache actual scope */
 Scope *symtable_detach_scopes(Symtable *st) {
   if (st == NULL) {
     return NULL;
   }
-  Scope *detached = st->top;
+  Scope *top = st->top;
+  if (top != NULL) {
+    Detached *d = malloc(sizeof(Detached));
+    if (d != NULL) {
+      d->scopes = top;
+      d->next = st->detached;
+      st->detached = d;
+    }
+  }
   st->top = NULL;
-  return detached;
+  return top;
 }
+/* Attach old scope */
 void symtable_attach_scopes(Symtable *st, Scope *scopes) {
   if (st == NULL) {
     return;
+  }
+  if ((scopes != NULL) && (st->detached != NULL) &&
+      (st->detached->scopes == scopes)) {
+    Detached *d = st->detached;
+    st->detached = d->next;
+    free(d);
   }
   st->top = scopes;
 }
@@ -131,7 +170,7 @@ void symtable_attach_scopes(Symtable *st, Scope *scopes) {
 /* Cleans up the symbol table */
 void cleanup_symtable(void) { symtable_destroy(active_table); }
 
-/* Copies a string and dynamically allocated memory */
+/* Copies a string */
 static char *copy_string(const char *src) {
   if (src == NULL) {
     return NULL;
@@ -144,8 +183,7 @@ static char *copy_string(const char *src) {
   memcpy(dest, src, length + 1);
   return dest;
 }
-/* Generates a unique name for a variable based on its original name and a count
- */
+/* Generates a unique name for a variable*/
 static char *create_unique_name(const char *name, int count) {
   size_t name_len = strlen(name);
   size_t unique_len = name_len + 20; // dostatečná délka pro číslo

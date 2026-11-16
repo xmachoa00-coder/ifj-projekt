@@ -21,9 +21,11 @@ typedef struct Symbol {
   SymKind kind;
   char *name;
   DataType type;
+
   // for variables and function parameters
   bool is_mutable;
   char *unique_name; // Unique name for the symbol, used for code generation
+
   // for functions
   DataType *param_types; // Array of parameter types for functions
   int param_count;
