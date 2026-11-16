@@ -20,4 +20,5 @@ void cleanup_all(void) {
    * TODO: lexer_cleanup();
    */
   ast_free_all();
+  cleanup_symtable();
 }
