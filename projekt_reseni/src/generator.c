@@ -1,300 +1,531 @@
-#include "generator.h"
+#include "builtin.h"
+#include "ast.h"
 #include <stdio.h>
-/* Generates the built-in function print(value: Any): Unit
-* Prints a value to the standard output.
-* If the value is nil (Unit), it prints "()".
-*/
-void func_print() {
-    printf("LABEL print\n");
-    printf("PUSHFRAME\n");
-    printf("DEFVAR LF@value\n");
-    printf("DEFVAR LF@type\n"); // Helper variable to check type
-    printf("POPS LF@value\n"); // Get argument from the stack
-    printf("TYPE LF@type LF@value\n"); // Check if the type is nil
-    printf("JUMPIFEQ print_nil LF@type string@nil\n");
-    printf("JUMP print_end\n"); // If not nil, skip to print
+#include <stdbool.h>
+#include <stdlib.h>
+#include <string.h>
 
-    printf("LABEL print_nil\n");
-    printf("MOVE LF@value string@()\n"); // Change nil to string "()"
+typedef struct { const char *name; int id; DataType type; } Sym;
+static Sym syms[1024];
+static int sym_top = 0;
+static int next_id = 0;
 
-    // Print the value and end function
-    printf("LABEL print_end\n");
-    printf("WRITE LF@value\n");
-    printf("POPFRAME\n");
-    printf("RETURN\n");
+typedef struct { const char *name; DataType params[16]; int n; } FuncSig;
+static FuncSig sigs[256];
+static int sig_count = 0;
+
+static void gen_error(const char *msg){
+    fprintf(stderr, "generator: %s\n", msg);
+    exit(99);
 }
 
-/*
-* Generates the built-in function readLine(): String
-* Reads a line from input. If EOF or error, returns an empty string "".
-*/
-void func_readLine(){
-    printf("LABEL readLine\n");
-    printf("PUSHFRAME\n");
-    printf("DEFVAR LF@type\n");
-    printf("DEFVAR LF@value\n");
-    printf("READ LF@value string\n"); // Read string from input
-    printf("TYPE LF@type LF@value\n"); // Check for error or EOF (returns nil)
-    printf("JUMPIFEQ readLine_err LF@type string@nil\n");
-    printf("PUSHS LF@value\n"); // Success - put string on stack
-    printf("POPFRAME\n");
-    printf("RETURN\n");
-
-    // Error - put empty string on stack
-    printf("LABEL readLine_err\n");
-    printf("PUSHS string@\n");
-    printf("POPFRAME\n");
-    printf("RETURN\n");
+static void sym_add(const char *name, int id, DataType type){
+    if(sym_top >= 1024) gen_error("too many variables");
+    syms[sym_top].name = name;
+    syms[sym_top].id = id;
+    syms[sym_top].type = type;
+    sym_top++;
 }
 
-/*
-* Generates the built-in function readInt(): Int
-* Reads an integer. If EOF or error, returns 0.
-*/
-void func_readInt(){
-    printf("LABEL readInt\n");
-    printf("PUSHFRAME\n");
-    printf("DEFVAR LF@value\n");
-    printf("DEFVAR LF@type\n");
-    printf("READ LF@value int\n"); // Read integer
-    printf("TYPE LF@type LF@value\n"); // Check for error or EOF
-    printf("JUMPIFEQ readInt_err LF@type string@nil\n");
-    printf("PUSHS LF@value\n"); // Success - return integer
-    printf("POPFRAME\n");
-    printf("RETURN\n");
-
-    printf("LABEL readInt_err\n"); // Error - return 0
-    printf("PUSHS int@0\n");
-    printf("POPFRAME\n");
-    printf("RETURN\n");
+static Sym *sym_find(const char *name){
+    for(int i = sym_top - 1; i >= 0; i--){
+        if(strcmp(syms[i].name, name) == 0) return &syms[i];
+    }
+    gen_error("undefined variable");
+    return NULL;
 }
 
-/*
-* Generates the built-in function readDouble(): Double
-* Reads a double (float). If EOF or error, returns 0.0.
-*/
-void func_readDouble(){
-    printf("LABEL readDouble\n");
-    printf("PUSHFRAME\n");
-    printf("DEFVAR LF@value\n");
-    printf("DEFVAR LF@type\n");
-    printf("READ LF@value float\n"); // Read float
-    printf("TYPE LF@type LF@value\n"); // Check for error or EOF
-    printf("JUMPIFEQ readDouble_err LF@type string@nil\n");
-    printf("PUSHS LF@value\n"); // Success - return float
-    printf("POPFRAME\n");
-    printf("RETURN\n");
-
-    // Error - return 0.0
-    printf("LABEL readDouble_err\n");
-    printf("PUSHS float@0.0\n");
-    printf("POPFRAME\n");
-    printf("RETURN\n");
+static FuncSig *sig_find(const char *name){
+    for(int i = 0; i < sig_count; i++){
+        if(strcmp(sigs[i].name, name) == 0) return &sigs[i];
+    }
+    return NULL;
 }
 
-/*
-* Generates the built-in function toStr(value: Any): String
-* Converts a value to a string.
-*/
-void func_toStr(){
-    printf("LABEL toStr\n");
-    printf("PUSHFRAME\n");
-    printf("DEFVAR LF@value\n");
-    printf("DEFVAR LF@var\n");
-    printf("POPS LF@value\n");
+static void convert(DataType from, DataType to){
+    if(from == TYPE_INT && to == TYPE_DOUBLE){
+        printf("INT2FLOATS\n");
+    }
+}
+
+static int count_vars(AstNode *n){
+    if(n == NULL) return 0;
+    int c = 0;
+    switch(n->kind){
+    case NODE_BLOCK:
+        for(AstNode *s = n->data.block.first; s != NULL; s = s->next){
+            c += count_vars(s);
+        }
+        break;
+    case NODE_VAR_DEF:
+        c = 1;
+        break;
+    case NODE_IF:
+        c = count_vars(n->data.if_stmt.then_body) + count_vars(n->data.if_stmt.else_body);
+        break;
+    case NODE_WHILE:
+        c = count_vars(n->data.while_stmt.body);
+        break;
+    default:
+        break;
+    }
+    return c;
+}
+
+void code(AstNode *node, bool is_last);
+
+void ifj_code(AstNode *node){
+    printf(".IFJcode26\n");
+    printf("DEFVAR GF@$x\n");
+    printf("DEFVAR GF@$y\n");
+    printf("DEFVAR GF@$z\n");
+    AstNode *cur = node->data.program.first_func;
+    while (cur != NULL)
+    {
+        if(cur->data.func_def.is_main == true){
+            printf("CREATEFRAME\n");
+            printf("CALL %s\n", cur->data.func_def.name);
+            printf("EXIT int@0\n");
+            break;
+        }
+        else{
+            cur = cur->next;
+        }
+    }
+    code(node, false);
+    built_func();
+}
+
+void code(AstNode *node, bool is_last){
+    if(node == NULL){
+        return;
+    }
+    static int count = 0;
+    static DataType return_type = TYPE_UNKNOWN;
+
+    switch (node->kind)
+    {
+    case NODE_ASSIGN:{
+        Sym *s = sym_find(node->data.assign.name);
+        code(node->data.assign.value, false);
+        convert(node->data.assign.value->data_type, s->type);
+        printf("POPS LF@$v%d\n", s->id);
+        break;
+    }
     
-    // Find the type and jump to the correct conversion
-    printf("TYPE LF@var LF@value\n");
-    printf("JUMPIFEQ toStr_int LF@var string@int\n");
-    printf("JUMPIFEQ toStr_float LF@var string@float\n");
-    printf("JUMPIFEQ toStr_bool LF@var string@bool\n");
-    printf("JUMPIFEQ toStr_nil LF@var string@nil\n");
-    printf("JUMP toStr_end\n"); // If it is already a string
+    case NODE_BINARY_OP:
+        code(node->data.binary_op.valL,false);
+        code(node->data.binary_op.valR, false);
 
-    // Int to string
-    printf("LABEL toStr_int\n");
-    printf("INT2STR LF@value LF@value\n");
-    printf("JUMP toStr_end\n");
+        switch (node->data.binary_op.op)
+        {
+        case OP_ADD:
+            if(node->data.binary_op.valL->data_type == TYPE_STRING){
+                printf("POPS GF@$x\n");
+                printf("POPS GF@$y\n");
+                printf("CONCAT GF@$z GF@$y GF@$x\n");
+                printf("PUSHS GF@$z\n");
+            }
+            else if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
+            {
+                printf("POPS GF@$x\n");
+                printf("INT2FLOATS\n");
+                printf("PUSHS GF@$x\n");
+                printf("ADDS\n");
+            }
+            
+            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
+            {
+                printf("INT2FLOATS\n");
+                printf("ADDS\n");
+            }
+            else{
+                printf("ADDS\n");
+            }
+            break;
+        
+        case OP_DIV:
+            if((node->data.binary_op.valL->data_type == TYPE_INT) && (node->data.binary_op.valR->data_type == TYPE_INT)){
+                printf("IDIVS\n");
+            }
+            else if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
+            {
+                printf("POPS GF@$x\n");
+                printf("INT2FLOATS\n");
+                printf("PUSHS GF@$x\n");
+                printf("DIVS\n");
+            }
+            
+            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
+            {
+                printf("INT2FLOATS\n");
+                printf("DIVS\n");
+            }
+            else{
+                printf("DIVS\n");
+            }
+            break;
+        
+        case OP_SUB:
+            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
+            {
+                printf("POPS GF@$x\n");
+                printf("INT2FLOATS\n");
+                printf("PUSHS GF@$x\n");
+            }
+            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
+            {
+                printf("INT2FLOATS\n");
+            }
+            printf("SUBS\n");
+            break;
+        
+        case OP_MUL:
+            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
+            {
+                printf("POPS GF@$x\n");
+                printf("INT2FLOATS\n");
+                printf("PUSHS GF@$x\n");
+            }
+            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
+            {
+                printf("INT2FLOATS\n");
+            }
 
-    // Float to string
-    printf("LABEL toStr_float\n");
-    printf("FLOAT2STR LF@value LF@value\n");
-    printf("JUMP toStr_end\n");
+            printf("MULS\n");
+            break;
 
-    // Bool to string ("true" or "false")
-    printf("LABEL toStr_bool\n");
-    printf("JUMPIFEQ bool_true LF@value bool@true\n");
-    printf("MOVE LF@value string@false\n");
-    printf("JUMP toStr_end\n");
-    printf("LABEL bool_true\n");
-    printf("MOVE LF@value string@true\n");
-    printf("JUMP toStr_end\n");
+        case OP_EQ:
+            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
+            {
+                printf("POPS GF@$x\n");
+                printf("INT2FLOATS\n");
+                printf("PUSHS GF@$x\n");
+            }
+            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
+            {
+                printf("INT2FLOATS\n");
+            }
 
-    // Nil to "()"
-    printf("LABEL toStr_nil\n");
-    printf("MOVE LF@value string@()\n");
-    printf("JUMP toStr_end\n");
+            printf("EQS\n");
+            break;
 
-    // End function
-    printf("LABEL toStr_end\n");
-    printf("PUSHS LF@value\n");
-    printf("POPFRAME\n");
-    printf("RETURN\n");
-}
+        case OP_GE:
+            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
+            {
+                printf("POPS GF@$x\n");
+                printf("INT2FLOATS\n");
+                printf("PUSHS GF@$x\n");
+            }
+            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
+            {
+                printf("INT2FLOATS\n");
+            }
+            printf("LTS\n");
+            printf("NOTS\n");
+            break;
 
-/*
-* Generates the built-in function toInt(value: Double): Int
-* Converts a float to an integer (removes decimal part).
-*/
-void func_toInt(){
-    printf("LABEL toInt\n");
-    printf("PUSHFRAME\n");
-    printf("DEFVAR LF@value\n");
-    printf("POPS LF@value\n");
-    printf("FLOAT2INT LF@value LF@value\n"); // Convert float to int
-    printf("PUSHS LF@value\n");
-    printf("POPFRAME\n");
-    printf("RETURN\n");
-}
+        case OP_GT:
+            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
+            {
+                printf("POPS GF@$x\n");
+                printf("INT2FLOATS\n");
+                printf("PUSHS GF@$x\n");
+            }
+            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
+            {
+                printf("INT2FLOATS\n");
+            }
+            printf("GTS\n");
+            break;
+            
+        case OP_LE:
+            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
+            {
+                printf("POPS GF@$x\n");
+                printf("INT2FLOATS\n");
+                printf("PUSHS GF@$x\n");
+            }
+            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
+            {
+                printf("INT2FLOATS\n");
+            }
+            printf("GTS\n");
+            printf("NOTS\n");
+            break;
 
-/*
-* Generates the built-in function strLength(value: String): Int
-* Returns the length of the string.
-*/
-void func_strLength(){
-    printf("LABEL strLength\n");
-    printf("PUSHFRAME\n");
-    printf("DEFVAR LF@value\n");
-    printf("DEFVAR LF@var\n");
-    printf("POPS LF@value\n");
-    printf("STRLEN LF@var LF@value \n"); // Get string length
-    printf("PUSHS LF@var\n");
-    printf("POPFRAME\n");
-    printf("RETURN\n");
-}
+        case OP_LT:
+            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
+            {
+                printf("POPS GF@$x\n");
+                printf("INT2FLOATS\n");
+                printf("PUSHS GF@$x\n");
+            }
+            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
+            {
+                printf("INT2FLOATS\n");
+            }
+            printf("LTS\n");
+            break;
+        
+        case OP_NE:
+            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
+            {
+                printf("POPS GF@$x\n");
+                printf("INT2FLOATS\n");
+                printf("PUSHS GF@$x\n");
+            }
+            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
+            {
+                printf("INT2FLOATS\n");
+            }
+            printf("EQS\n");
+            printf("NOTS\n");
+            break;
 
-/*
-* Generates the built-in function subStr(value: String, start: Int, end: Int): String
-* Returns a substring. Exits with error 40 if indexes are wrong.
-*/
-void func_subStr(){
-    printf("LABEL subStr\n");
-    printf("PUSHFRAME\n");
-    printf("DEFVAR LF@var\n"); // Result substring
-    printf("DEFVAR LF@value\n"); // Original string
-    printf("DEFVAR LF@start\n"); // Start index
-    printf("DEFVAR LF@end\n"); // End index
-    printf("DEFVAR LF@symb\n"); // Current character / string length
-    printf("DEFVAR LF@x\n"); // Helper variable
-    printf("DEFVAR LF@y\n"); // Helper variable
+        default:
+            gen_error("unknown binary operator");
+            break;
+        }
+        break;
+
+    case NODE_UNARY_OP:
+        switch (node->data.unary_op.op)
+        {
+            case OP_NEG:
+                switch (node->data.unary_op.val->data_type)
+                {
+                case TYPE_INT:
+                    printf("PUSHS int@0\n");
+                    break;
+                
+                case TYPE_DOUBLE:
+                    printf("PUSHS float@0x0p+0\n");
+                    break;
+
+                default:
+                    gen_error("unary minus on unsupported type");
+                    break;
+                }
+                code(node->data.unary_op.val, false);
+                printf("SUBS\n");
+                break;
+            
+            case OP_NOT:
+                code(node->data.unary_op.val, false);
+                printf("NOTS\n");
+                break;
+
+            default:
+                gen_error("unknown unary operator");
+                break;
+        }
+        break;
     
-    // Get arguments from stack (end, start, value)
-    printf("POPS LF@end\n");
-    printf("POPS LF@start\n");
-    printf("POPS LF@value\n");
+    case NODE_BLOCK:{
+        int save = sym_top;
+        AstNode *current = node->data.block.first;
+        while (current != NULL){
+            if(current->next == NULL && is_last){
+                code(current, true);
+            }
+            else{
+                code(current, false);
+            }
+            current = current->next;
+        }
+        sym_top = save;
+        break;
+    }
 
-    // Check if indexes are valid
-    printf("STRLEN LF@symb LF@value\n"); // Get total length
-    printf("LT LF@var LF@start int@0\n");
-    printf("JUMPIFEQ subStr_error LF@var bool@true\n"); // start < 0
-    printf("LT LF@var LF@end int@0\n");
-    printf("JUMPIFEQ subStr_error LF@var bool@true\n"); // end < 0
-    printf("GT LF@var LF@start LF@end\n");
-    printf("JUMPIFEQ subStr_error LF@var bool@true\n"); // start > end
+    case NODE_CALL:{
+        FuncSig *sig = sig_find(node->data.call.name);
+        AstNode *pt = node->data.call.first_arg;
+        int arg_count = 0;
+        while(pt != NULL){
+            code(pt, false);
+            if(sig != NULL && arg_count < sig->n){
+                convert(pt->data_type, sig->params[arg_count]);
+            }
+            pt = pt->next;
+            arg_count += 1;
+        }
+        printf("CREATEFRAME\n");
+        for(int i = arg_count; i > 0; i--){
+            printf("DEFVAR TF@$%i\n", i);
+            printf("POPS TF@$%i\n", i);
+        }
+        printf("CALL %s\n", node->data.call.name);
+        break;
+    }
+    
+    case NODE_INT_LIT:
+        printf("PUSHS int@%i\n", node->data.int_lit.val);
+        break;
 
-    // Check if start > string length
-    printf("GT LF@var LF@start LF@symb\n");
-    printf("EQ LF@x LF@start LF@symb\n");
-    printf("OR LF@y LF@x LF@var\n");
-    printf("JUMPIFEQ subStr_error LF@y bool@true\n");
+    case NODE_DOUBLE_LIT:
+        printf("PUSHS float@%a\n", node->data.double_lit.val);
+        break;
+    
+    case NODE_STRING_LIT:{
+        printf("PUSHS string@");
+        unsigned char *idx = (unsigned char*) node->data.string_lit.val;
+        for(int i = 0; idx[i] != '\0'; i++){
+            if(idx[i] <= 32 || idx[i] == 35 || idx[i] == 92){
+                printf("\\%03i", idx[i]);
+            }
+            else{
+                printf("%c",idx[i]);
+            }
+        }
+        printf("\n");
+        break;
+    }
 
-    printf("GT LF@var LF@end LF@symb\n");
-    printf("JUMPIFEQ subStr_error LF@var bool@true\n"); // end > string length
+    case NODE_UNIT_LIT:
+        printf("PUSHS nil@nil\n");
+        break;
+    
+    case NODE_VAR_DEF:{
+        AstNode *var = node->data.var_def.value;
+        code(var, false);
+        DataType t = node->data.var_def.declared_type;
+        if(t != TYPE_UNKNOWN){
+            convert(var->data_type, t);
+        }
+        else{
+            t = var->data_type;
+        }
+        int id = next_id++;
+        sym_add(node->data.var_def.name, id, t);
+        printf("POPS LF@$v%d\n", id);
+        break;
+    }
+    
+    case NODE_EXPR_STMT:
+        code(node->data.expr_stmt.expr, false);
+        if(return_type != TYPE_UNIT && is_last){
+            convert(node->data.expr_stmt.expr->data_type, return_type);
+        }
+        else{
+            printf("POPS GF@$x\n");
+        }
+        break;
 
-    printf("MOVE LF@var string@\n"); // Start with an empty string
+    case NODE_FUNC_DEF:{
+        return_type = node->data.func_def.return_type;
+        sym_top = 0;
+        next_id = 0;
+        printf("LABEL %s\n", node->data.func_def.name);
+        printf("PUSHFRAME\n");
+        AstNode *func = node->data.func_def.first_param;
+        int params = 0;
 
-    // Loop to build the substring
-    printf("LABEL subStr_loop\n");
-    printf("EQ LF@x LF@start LF@end\n");
-    printf("JUMPIFEQ subStr_end LF@x bool@true\n"); // End loop if start == end
+        while(func != NULL){
+            params++;
+            func = func->next;
+        }
+        int total = params + count_vars(node->data.func_def.body);
+        for(int i = 0; i < total; i++){
+            printf("DEFVAR LF@$v%d\n", i);
+        }
 
-    // Get character and add it to the result
-    printf("GETCHAR LF@symb LF@value LF@start\n");
-    printf("CONCAT LF@var LF@var LF@symb\n");
+        func = node->data.func_def.first_param;
+        int par_idx = 1;
+        while (func != NULL){
+            int id = next_id ++;
+            sym_add(func->data.param.name, id, func->data.param.type);
+            printf("MOVE LF@$v%d LF@$%d\n", id, par_idx);
+            par_idx++;
+            func = func->next;
+        }
+        
+        code(node->data.func_def.body, true);
+        if(return_type == TYPE_UNIT){
+            printf("PUSHS nil@nil\n");
+        }
+        printf("POPFRAME\n");
+        printf("RETURN\n");
+        break;
+    }
+    
+    case NODE_IDENT:{
+        Sym *s = sym_find(node->data.ident.name);
+        printf("PUSHS LF@$v%d\n", s->id);
+        break;
+    }
+    
+    case NODE_IF:{
+        int id = count;
+        count = 1 + count;
+        code(node->data.if_stmt.condition, false);
+        printf("PUSHS bool@true\n");
+        printf("JUMPIFNEQS $else$%i\n", id);
+        code(node->data.if_stmt.then_body, is_last);
+        printf("JUMP $end$%i\n", id);
+        printf("LABEL $else$%i\n", id);
+        code(node->data.if_stmt.else_body, is_last);
+        printf("LABEL $end$%i\n", id);
+        break;
+    }
+    
+    case NODE_WHILE:{
+        int id = count;
+        count = 1 + count;
+        printf("LABEL $start$%i\n", id);
+        code(node->data.while_stmt.condition, false);
+        printf("PUSHS bool@true\n");
+        printf("JUMPIFNEQS $end$%i\n", id);
+        code(node->data.while_stmt.body, false);
+        printf("JUMP $start$%i\n", id);
+        printf("LABEL $end$%i\n", id);
+        break;
+    }
 
-    // Move to next index and repeat
-    printf("ADD LF@start int@1 LF@start\n");
-    printf("JUMP subStr_loop\n");
+    case NODE_PROGRAM:{
+        sig_count = 0;
+        for(AstNode *f = node->data.program.first_func; f != NULL; f = f->next){
+            FuncSig *s = &sigs[sig_count++];
+            s->name = f->data.func_def.name;
+            s->n = 0;
+            for(AstNode *p = f->data.func_def.first_param; p != NULL; p = p->next){
+                s->params[s->n++] = p->data.param.type;
+            }
+        }
+        sigs[sig_count].name = "toInt";
+        sigs[sig_count].params[0] = TYPE_DOUBLE;
+        sigs[sig_count].n = 1;
+        sig_count++;
 
-    // Success - return substring
-    printf("LABEL subStr_end\n");
-    printf("PUSHS LF@var\n");
-    printf("POPFRAME\n");
-    printf("RETURN\n");
+        AstNode *prog = node->data.program.first_func;
+        while (prog != NULL)
+        {
+            code(prog, false);
+            prog = prog->next;
+        }
+        break;
+    }
+    
+    case NODE_RETURN:
+        if(node->data.return_stmt.value != NULL){
+            code(node->data.return_stmt.value, false);
+            if(return_type == TYPE_UNIT){
+                printf("POPS GF@$x\n");
+                printf("PUSHS nil@nil\n");
+            }
+            else{
+                convert(node->data.return_stmt.value->data_type, return_type);
+            }
+        }
+        else{
+            printf("PUSHS nil@nil\n");
+        }
+        printf("POPFRAME\n");
+        printf("RETURN\n");
+        break;
 
-    // Error - exit with code 40
-    printf("LABEL subStr_error\n");
-    printf("EXIT int@40\n");
-}
-
-/*
-* Generates the built-in function ord(value: String, index: Int): Int
-* Returns ASCII code of character at given index. Returns -1 if index is invalid.
-*/
-void func_ord(){
-    printf("LABEL ord\n");
-    printf("PUSHFRAME\n");
-    printf("DEFVAR LF@value\n");
-    printf("DEFVAR LF@index\n");
-    printf("DEFVAR LF@length\n");
-    printf("DEFVAR LF@var\n");
-
-    // Get arguments from stack
-    printf("POPS LF@index\n");
-    printf("POPS LF@value\n");
-    printf("STRLEN LF@length LF@value\n"); // Get string length
-
-    // Check if string is empty or index is invalid
-    printf("EQ LF@var LF@length int@0\n");
-    printf("JUMPIFEQ ord_end LF@var bool@true\n"); // Empty string -> return -1
-
-    printf("LT LF@var LF@index LF@length\n");
-    printf("JUMPIFEQ ord_end LF@var bool@false\n"); // Index >= length -> return -1
-
-    printf("LT LF@var LF@index int@0\n");
-    printf("JUMPIFEQ ord_end LF@var bool@true\n"); // Index < 0 -> return -1
-
-    // Get ASCII value
-    printf("STRI2INT LF@var LF@value LF@index\n");
-
-    // Success - return ASCII value
-    printf("PUSHS LF@var\n");
-    printf("POPFRAME\n");
-    printf("RETURN\n");
-
-    // Error - return -1
-    printf("LABEL ord_end\n");
-    printf("PUSHS int@-1\n");
-    printf("POPFRAME\n");
-    printf("RETURN\n");
-}
-
-/*
-* Generates the built-in function chr(code: Int): String
-* Converts ASCII code to a 1-character string.
-*/
-void func_chr(){
-    printf("LABEL chr\n");
-    printf("PUSHFRAME\n");
-    printf("DEFVAR LF@code\n");
-    printf("DEFVAR LF@var\n");
-
-    // Get argument from stack
-    printf("POPS LF@code\n");
-
-    // Convert integer to character (interpreter will crash with error 58 if invalid)
-    printf("INT2CHAR LF@var LF@code\n");
-    printf("PUSHS LF@var\n");
-    printf("POPFRAME\n");
-    printf("RETURN\n");
+    default:
+        gen_error("unknown kind type");
+        break;
+    }
 }
