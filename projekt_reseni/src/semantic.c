@@ -78,7 +78,7 @@ static AstNode *last_stmt(AstNode *block) {
   }
   return l;
 }
-
+/*replaces the AST-owned name with a copy of the symbol’s unique name (never store the symbol’s pointer)*/
 static void replace_with_unique_name(char **ast_name, const char *unique_name, int line) {
   if (ast_name == NULL || unique_name == NULL) {
     return;
