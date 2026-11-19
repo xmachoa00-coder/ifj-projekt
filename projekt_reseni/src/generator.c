@@ -66,6 +66,11 @@ static int count_vars(AstNode *n){
     case NODE_WHILE:
         c = count_vars(n->data.while_stmt.body);
         break;
+
+    case NODE_FOR:
+        c = count_vars(n->data.for_stmt.body) + 3;
+        break;
+
     default:
         break;
     }
@@ -114,6 +119,21 @@ void code(AstNode *node, bool is_last){
     }
     
     case NODE_BINARY_OP:
+        if(node->data.binary_op.op == OP_AND || node->data.binary_op.op == OP_OR){
+            int id = count++;
+            code(node->data.binary_op.valL, false);
+            printf("PUSHS bool@%s\n", node->data.binary_op.op == OP_AND ? "false" : "true");
+            printf("JUMPIFEQS lb%i_bool\n", id);
+            code(node->data.binary_op.valR, false);
+            printf("JUMP lb%i_end\n", id);
+            
+            printf("LABEL lb%i_bool\n", id);
+            printf("PUSHS bool@%s\n", node->data.binary_op.op == OP_AND ? "false" : "true");
+
+            printf("LABEL lb%i_end\n", id);
+            break;
+        }
+
         code(node->data.binary_op.valL,false);
         code(node->data.binary_op.valR, false);
 
@@ -385,7 +405,11 @@ void code(AstNode *node, bool is_last){
     case NODE_UNIT_LIT:
         printf("PUSHS nil@nil\n");
         break;
-    
+
+    case NODE_BOOL_LIT:
+        printf("PUSHS bool@%s\n", node->data.bool_lit.val ? "true" : "false");
+        break;
+
     case NODE_VAR_DEF:{
         AstNode *var = node->data.var_def.value;
         code(var, false);
@@ -482,6 +506,28 @@ void code(AstNode *node, bool is_last){
         break;
     }
 
+    /*case NODE_FOR:{
+        int id = count++;
+        int var_id = next_id++;
+        int end_id = next_id++;
+        int step_id = next_id++;
+
+        code(node->data.for_stmt.value_from, true);
+        printf("POPS LF@$v%d\n", var_id);
+        code(node->data.for_stmt.value_to, true);
+        printf("POPS LF@$v%d\n", end_id);
+
+        if(node->data.for_stmt.jump != NULL){
+            if(node->data.for_stmt.jump == TYPE_INT){
+                printf("EXIT int@40\n");
+            }
+        }
+        else{
+            printf("MOVE LF@$v%d int@1\n", step_id);
+        }
+        break;
+    } */
+
     case NODE_PROGRAM:{
         sig_count = 0;
         for(AstNode *f = node->data.program.first_func; f != NULL; f = f->next){
@@ -525,6 +571,7 @@ void code(AstNode *node, bool is_last){
         break;
 
     default:
+        fprintf(stderr, "generator: unknown kind type (kind=%d)\n", node->kind);
         gen_error("unknown kind type");
         break;
     }

@@ -93,6 +93,24 @@ void func_readDouble(){
     printf("RETURN\n");
 }
 
+void func_readBoolean(){
+    printf("LABEL readBoolean\n");
+    printf("PUSHFRAME\n");
+    printf("DEFVAR LF@value\n");
+    printf("DEFVAR LF@type\n");
+    printf("READ LF@value bool\n"); // Read bool
+    printf("TYPE LF@type LF@value\n"); // Check for error or EOF
+    printf("JUMPIFEQ readBoolean_err LF@type string@nil\n");
+    printf("PUSHS LF@value\n"); // Success - return true
+    printf("POPFRAME\n");
+    printf("RETURN\n");
+
+    printf("LABEL readBoolean_err\n"); // Error - return false
+    printf("PUSHS bool@false\n");
+    printf("POPFRAME\n");
+    printf("RETURN\n");
+}
+
 /*
 * Generates the built-in function toStr(value: Any): String
 * Converts a value to a string.
@@ -305,6 +323,7 @@ void built_func(void){
     func_readLine();
     func_readInt();
     func_readDouble();
+    func_readBoolean();
     func_toStr();
     func_toInt();
     func_strLength();
