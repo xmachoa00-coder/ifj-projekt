@@ -224,6 +224,9 @@ static OpKind token_to_op(Token token){
     case TOKEN_EQ:
         return OP_EQ;
 
+    case TOKEN_NE:
+        return OP_NE;
+
     case TOKEN_GE:
         return OP_GE;
 
