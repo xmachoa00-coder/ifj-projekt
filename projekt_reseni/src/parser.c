@@ -325,6 +325,14 @@ static AstNode *param(void) {
     last=first;
     while (currentT.type == TOKEN_COMMA) {
       expect(TOKEN_COMMA);
+      if (currentT.type==TOKEN_RPAREN)
+            {
+                if (currentT.nl_before==true)
+                {
+                    break;
+                }
+                error_exit(ERR_SYNTAX,currentT.line,"Comma must by followed by new line.");
+            }
       last->next=param_one();
       last=last->next;
       

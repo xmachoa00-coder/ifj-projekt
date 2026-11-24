@@ -385,6 +385,15 @@ static AstNode *parse_call(Token *current){
         while (current->type==TOKEN_COMMA)
         {
             expect_token(current,TOKEN_COMMA);
+            if (current->type==TOKEN_RPAREN)
+            {
+                if (current->nl_before==true)
+                {
+                    break;
+                }
+                
+                error_exit(ERR_SYNTAX,current->line,"Wrong expression.");
+            }
             AstNode *help=expression(current);
             last->next=help;
             last=help;
