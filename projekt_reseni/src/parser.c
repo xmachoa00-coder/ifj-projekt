@@ -16,12 +16,13 @@
 static Token currentT;
 static DataType ret_type(void);
 static AstNode *statement_list(void);
+static bool last_dedent=false;
 
 /**
  * @brief Loads the next token from the scanner into currentT.
  *
  */
-static void advance(void) { currentT = get_next_token(); }
+static void advance(void) { last_dedent=(currentT.type==TOKEN_DEDENT); currentT = get_next_token();}
 
 /**
  * @brief Controlling if currentT is same as expected token a jump on another
@@ -66,7 +67,11 @@ static void end_of_statement(void){
     }else if (currentT.type==TOKEN_SEMICOLON)
     {
         expect(TOKEN_SEMICOLON);
-    }else{
+    }else if (last_dedent==true)
+    {
+      // tatement enden witch a block (DEDENT already read), nothing to do
+    }
+    else{
         error_exit(ERR_SYNTAX,currentT.line,"Wrong end of statement.");
     }
     
@@ -119,29 +124,49 @@ static AstNode* parse_while(void) {
 }
 
 /**
+ * @brief Controlling body of if, if it is on line or in block.
+ *
+ */
+static AstNode *body_branch(void){
+  AstNode * bo=NULL;
+  if (currentT.type == TOKEN_EOL) {
+    expect(TOKEN_EOL);
+    expect(TOKEN_INDENT);
+    bo=statement_list();
+    expect(TOKEN_DEDENT);
+    return bo;
+
+  } else {
+    bo=ast_new_node(NODE_BLOCK,currentT.line);
+    AstNode *bo1=ast_new_node(NODE_EXPR_STMT,currentT.line);
+    bo1->data.expr_stmt.expr=expression(&currentT);
+    bo->data.block.first=bo1;
+    return bo;
+  }
+}
+
+/**
  * @brief Controlling if, else, else if.
  *
  */
-static AstNode *parse_if(void) {
+AstNode *parse_if(void) {
   AstNode *node_if=ast_new_node(NODE_IF,currentT.line);
   expect(TOKEN_KW_IF);
   node_if->data.if_stmt.condition=expression(&currentT);
   expect(TOKEN_KW_THEN);
-  expect(TOKEN_EOL);
-  expect(TOKEN_INDENT);
-  node_if->data.if_stmt.then_body=statement_list();
-  expect(TOKEN_DEDENT);
-  if (currentT.type == TOKEN_KW_ELSE) {
-    expect(TOKEN_KW_ELSE);
-    if (currentT.type == TOKEN_KW_IF) {
-      node_if->data.if_stmt.else_body=parse_if();
-    } else {
-      expect(TOKEN_EOL);
-      expect(TOKEN_INDENT);
-      node_if->data.if_stmt.else_body=statement_list();
-      expect(TOKEN_DEDENT);
+  node_if->data.if_stmt.then_body=body_branch();
+    
+    if (currentT.type == TOKEN_KW_ELSE) {
+      expect(TOKEN_KW_ELSE);
+      if (currentT.type == TOKEN_KW_IF) {
+        node_if->data.if_stmt.else_body=parse_if();
+      } else {
+        node_if->data.if_stmt.else_body=body_branch();
+      }
     }
-  }
+  
+  
+  
   return node_if;
 }
 
@@ -193,7 +218,14 @@ static AstNode *statement(void) {
     return parse_while();
 
   case TOKEN_KW_IF:
-    return parse_if();
+  {
+    AstNode *if_n = parse_if();
+    if (currentT.type==TOKEN_EOL|| currentT.type==TOKEN_SEMICOLON)  
+    {
+      end_of_statement();
+    }
+    return if_n;
+  }
 
   case TOKEN_IDENTIFIER:
     if (scanner_peek(0).type == TOKEN_ASSIGN) {

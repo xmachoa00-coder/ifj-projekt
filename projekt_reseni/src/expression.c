@@ -9,6 +9,7 @@
 #include "scanner.h"
 #include "error.h"
 #include "ast.h"
+#include "parser.h"
 #include <stdbool.h>
 
 #define STACK_SIZE 100
@@ -407,6 +408,11 @@ static AstNode *parse_call(Token *current){
 }
 
 AstNode *expression(Token *current){
+    if (current->type==TOKEN_KW_IF)
+    {
+        return parse_if();
+    }
+    
     Stack s;
     s.count=0;
     StackItem prev;
