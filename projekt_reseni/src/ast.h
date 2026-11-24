@@ -21,7 +21,11 @@ typedef enum {
   TYPE_STRING,
   TYPE_BOOLEAN,
   TYPE_UNIT,
-  TYPE_UNKNOWN
+  TYPE_UNKNOWN,
+  TYPE_LIST_INT,
+  TYPE_LIST_DOUBLE,
+  TYPE_LIST_STRING,
+  TYPE_LIST_BOOLEAN
 
 } DataType;
 
@@ -73,7 +77,11 @@ typedef enum {
   NODE_UNIT_LIT,
   NODE_EXPR_STMT,
   NODE_FOR,
-  NODE_BOOL_LIT
+  NODE_BOOL_LIT,
+  NODE_LIST_LIT,
+  NODE_LIST_RANGE,
+  NODE_MEMBER,
+  NODE_RANGE
 
 } NodeKind;
 
@@ -163,7 +171,7 @@ typedef struct AstNode {
     struct {
       char *name;
       struct AstNode *first_arg;
-    } call;
+    } call; // may also be list indexing lst(1), sematic decides
 
     struct {
       char *name;
@@ -191,8 +199,36 @@ typedef struct AstNode {
       bool until_to;               // true = until,false = to
       struct AstNode *jump;        // step,NULL if no "by"
       struct AstNode *first_guard; // first guard, other via next
+      struct AstNode *list_src;    // LISTS: source list, NULL =range from/to is used
     } for_stmt;
 
+    struct 
+    {
+      struct AstNode *first_item;
+    }list_lit;
+
+    struct 
+    {
+      struct AstNode *object;
+      char *name;
+      struct AstNode * first_arg;
+      bool is_call; //true = list.drop(1), false = lst.head
+    }member;
+
+    struct{
+      struct AstNode *start;
+      struct AstNode *end;
+      struct AstNode *step;
+    }list_range;
+
+    struct 
+    {
+      struct AstNode *from;
+      struct AstNode *to;
+      bool until;
+    }range;
+    
+    
     // TODO: extended functions
 
   } data;
