@@ -6,12 +6,11 @@
  */
 
 #include "cleanup.h"
+#include "symtable.h"
 #include <stdio.h>
 #include "ast.h"
 
 void cleanup_all(void) {
-  fprintf(stderr, "[CLEANUP OK]\n"); // temporary message to indicate that
-                                     // cleanup_all() was called
   /* Each module adds its own cleanup call here when it is ready.
    * Order: free things that point into other structures first.
    *
@@ -21,4 +20,5 @@ void cleanup_all(void) {
    * TODO: lexer_cleanup();
    */
   ast_free_all();
+  cleanup_symtable();
 }
