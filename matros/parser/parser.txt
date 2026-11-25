@@ -53,10 +53,16 @@
 
 <while>             -> KW_WHILE <expr> KW_DO EOL INDENT <statement_list> DEDENT
 
-<if>                -> KW_IF <expr> KW_THEN EOL INDENT <statement_list> DEDENT <else>
+<if>                -> KW_IF <expr> KW_THEN <body_branch> <else>
 
-<else>              -> KW_ELSE EOL INDENT <statement_list> DEDENT
+<body_branch>       -> EOL INDENT <statement_list> DEDENT
+                    -> <expr> 
+
+<else>              -> KW_ELSE <else_choose>
                     -> ε
+
+<else_choose>        -> <if>
+                    -> <body_branch>
 
 <call>              -> IDENT LRBR <args> RRBR
 

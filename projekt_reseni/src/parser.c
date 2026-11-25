@@ -124,6 +124,10 @@ static AstNode* parse_while(void) {
   return wh;
 }
 
+/**
+ * @brief Controlling for cycle.
+ *
+ */
 static AstNode *parse_for(void){
   AstNode *fo=ast_new_node(NODE_FOR,currentT.line);
   AstNode *first=NULL;

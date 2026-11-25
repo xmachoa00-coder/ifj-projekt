@@ -69,7 +69,7 @@
         case NODE_MEMBER:
             free(node->data.member.name);
             break;
-            
+    
         default:
             break;
         }
