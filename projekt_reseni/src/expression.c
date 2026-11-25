@@ -9,7 +9,9 @@
 #include "scanner.h"
 #include "error.h"
 #include "ast.h"
+#include "parser.h"
 #include <stdbool.h>
+#include <string.h>
 
 #define STACK_SIZE 100
 
@@ -120,8 +122,23 @@ static PrecSymbol token_to_symbol(Token token, PrecSymbol prev){
     case TOKEN_STRING_LITERAL:
     case TOKEN_KW_TRUE:
     case TOKEN_KW_FALSE:
-    case TOKEN_IDENTIFIER:
         return P_OPERAND;
+
+    case TOKEN_IDENTIFIER:
+    
+    
+        if (strcmp(token.string_value,"to")==0||strcmp(token.string_value,"until")==0||strcmp(token.string_value,"by")==0)
+        {
+            if (prev==P_OPERAND||prev==P_RPAREN)
+            {
+                return P_DOLLAR;
+            }
+            return P_OPERAND;
+            
+        }else{
+            return P_OPERAND;
+        }
+        
 
     default:
         return P_DOLLAR;
@@ -285,9 +302,18 @@ static void reduce(Stack *s, int line){
             n=ast_new_node(NODE_IDENT,top.token.line);
             n->data.ident.name=top.token.string_value;
             break;
+        
+        case TOKEN_KW_TRUE:
+            n=ast_new_node(NODE_BOOL_LIT,top.token.line);
+            n->data.bool_lit.val=true;
+            break;
+        
+        case TOKEN_KW_FALSE:
+            n=ast_new_node(NODE_BOOL_LIT,top.token.line);
+            n->data.bool_lit.val=false;
+            break;
 
         default:
-            //TODO: ast-extensions BOOL
             n=NULL;
             break;
         }
@@ -376,6 +402,15 @@ static AstNode *parse_call(Token *current){
         while (current->type==TOKEN_COMMA)
         {
             expect_token(current,TOKEN_COMMA);
+            if (current->type==TOKEN_RPAREN)
+            {
+                if (current->nl_before==true)
+                {
+                    break;
+                }
+                
+                error_exit(ERR_SYNTAX,current->line,"Wrong expression.");
+            }
             AstNode *help=expression(current);
             last->next=help;
             last=help;
@@ -389,6 +424,11 @@ static AstNode *parse_call(Token *current){
 }
 
 AstNode *expression(Token *current){
+    if (current->type==TOKEN_KW_IF)
+    {
+        return parse_if();
+    }
+    
     Stack s;
     s.count=0;
     StackItem prev;

@@ -41,6 +41,7 @@
                     -> <if>
                     -> IDENT ASSIGN <expr> EOL
                     -> <expr> EOL   # both can start with IDENT
+                    -> <for>
 
 <statement_add>     -> <statement> <statement_add>
                     -> ε
@@ -52,10 +53,16 @@
 
 <while>             -> KW_WHILE <expr> KW_DO EOL INDENT <statement_list> DEDENT
 
-<if>                -> KW_IF <expr> KW_THEN EOL INDENT <statement_list> DEDENT <else>
+<if>                -> KW_IF <expr> KW_THEN <body_branch> <else>
 
-<else>              -> KW_ELSE EOL INDENT <statement_list> DEDENT
+<body_branch>       -> EOL INDENT <statement_list> DEDENT
+                    -> <expr> 
+
+<else>              -> KW_ELSE <else_choose>
                     -> ε
+
+<else_choose>        -> <if>
+                    -> <body_branch>
 
 <call>              -> IDENT LRBR <args> RRBR
 
@@ -65,4 +72,23 @@
 <args_add>          -> COM <expr> <args_add>
                     -> ε
 
+<for>               -> FOR <for_choose>
 
+<for_choose>        -> <for_inline> 
+                    -> <for_more>                      
+
+<for_inline>        -> IDENT LARROW <expr> <range> <guards> DO <body>
+
+<for_more>          -> EOL INDENT IDENT LARROW <expr> <range> EOL <guard_eol> DEDENT DO <body>
+
+<range>             -> IDENT(to) <expr> <step>
+                    -> IDENT(until) <expr> 
+
+<step>              -> IDENT(by) <expr>
+                    -> ε
+
+<guards>            -> KW_IF <expr> <guards>
+                    -> ε
+
+<guard_eol>         -> KW_IF <expr> EOL <guard_eol>
+                    -> ε

@@ -12,5 +12,6 @@
 #include "ast.h"
 
 AstNode *parse(void);
+AstNode *parse_if(void);
 
 #endif

@@ -63,6 +63,13 @@
             free(node->data.func_def.name);
             break;
 
+        case NODE_FOR:
+            free(node->data.for_stmt.var_name);
+            break;
+        case NODE_MEMBER:
+            free(node->data.member.name);
+            break;
+    
         default:
             break;
         }
