@@ -11,6 +11,7 @@
 #include "ast.h"
 #include "parser.h"
 #include <stdbool.h>
+#include <string.h>
 
 #define STACK_SIZE 100
 
@@ -121,8 +122,23 @@ static PrecSymbol token_to_symbol(Token token, PrecSymbol prev){
     case TOKEN_STRING_LITERAL:
     case TOKEN_KW_TRUE:
     case TOKEN_KW_FALSE:
-    case TOKEN_IDENTIFIER:
         return P_OPERAND;
+
+    case TOKEN_IDENTIFIER:
+    
+    
+        if (strcmp(token.string_value,"to")==0||strcmp(token.string_value,"until")==0||strcmp(token.string_value,"by")==0)
+        {
+            if (prev==P_OPERAND||prev==P_RPAREN)
+            {
+                return P_DOLLAR;
+            }
+            return P_OPERAND;
+            
+        }else{
+            return P_OPERAND;
+        }
+        
 
     default:
         return P_DOLLAR;
