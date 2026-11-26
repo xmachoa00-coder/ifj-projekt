@@ -8,7 +8,6 @@
 #define AST_H
 #include <stdbool.h>
 
-
 /**
  * @brief Data types of IFJ26 values.
  *
@@ -46,11 +45,11 @@ typedef enum {
   OP_MUL,
   OP_GT, // >
   OP_DIV,
-  OP_GE, // >=
+  OP_GE,  // >=
   OP_AND, // &&
-  OP_OR, // ||
+  OP_OR,  // ||
   OP_CONC // ++
-  
+
 } OpKind;
 
 /**
@@ -199,36 +198,33 @@ typedef struct AstNode {
       bool until_to;               // true = until,false = to
       struct AstNode *jump;        // step,NULL if no "by"
       struct AstNode *first_guard; // first guard, other via next
-      struct AstNode *list_src;    // LISTS: source list, NULL =range from/to is used
+      struct AstNode
+          *list_src; // LISTS: source list, NULL =range from/to is used
     } for_stmt;
 
-    struct 
-    {
+    struct {
       struct AstNode *first_item;
-    }list_lit;
+    } list_lit;
 
-    struct 
-    {
+    struct {
       struct AstNode *object;
       char *name;
-      struct AstNode * first_arg;
-      bool is_call; //true = list.drop(1), false = lst.head
-    }member;
+      struct AstNode *first_arg;
+      bool is_call; // true = list.drop(1), false = lst.head
+    } member;
 
-    struct{
+    struct {
       struct AstNode *start;
       struct AstNode *end;
       struct AstNode *step;
-    }list_range;
+    } list_range;
 
-    struct 
-    {
+    struct {
       struct AstNode *from;
       struct AstNode *to;
       bool until;
-    }range;
-    
-    
+    } range;
+
     // TODO: extended functions
 
   } data;

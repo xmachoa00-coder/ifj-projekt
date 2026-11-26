@@ -54,7 +54,7 @@ static bool is_assignable(DataType target, DataType value) {
 /* Support func, check allowed var type*/
 static bool is_allowed_var_type(DataType type) {
   return (type == TYPE_INT || type == TYPE_DOUBLE || type == TYPE_STRING ||
-          type == TYPE_UNIT|| type == TYPE_BOOLEAN);
+          type == TYPE_UNIT || type == TYPE_BOOLEAN);
 }
 
 /* Goes through ast and looks for func node */
@@ -79,8 +79,10 @@ static AstNode *last_stmt(AstNode *block) {
   }
   return l;
 }
-/*replaces the AST-owned name with a copy of the symbol’s unique name (never store the symbol’s pointer)*/
-static void replace_with_unique_name(char **ast_name, const char *unique_name, int line) {
+/*replaces the AST-owned name with a copy of the symbol’s unique name (never
+ * store the symbol’s pointer)*/
+static void replace_with_unique_name(char **ast_name, const char *unique_name,
+                                     int line) {
   if (ast_name == NULL || unique_name == NULL) {
     return;
   }
@@ -178,7 +180,8 @@ static DataType check_call(AstNode *call) {
       error_exit(ERR_ARGUMENTS, call->line_num, "Too many arguments");
     }
     DataType arg_type = check_expr(arg);
-    if ((!sym->accepts_any) && (!is_assignable(sym->param_types[arg_count], arg_type))) {
+    if ((!sym->accepts_any) &&
+        (!is_assignable(sym->param_types[arg_count], arg_type))) {
       error_exit(ERR_ARGUMENTS, call->line_num, "Argument type mismatch");
     }
     arg_count++;
@@ -219,7 +222,8 @@ static void check_main(AstNode *func, int count, int *main_count) {
     error_exit(ERR_TYPE, func->line_num, "@main must return Unit");
   }
 }
-/* Checks the result of a symbol declaration and exits on redefinition or allocation error */
+/* Checks the result of a symbol declaration and exits on redefinition or
+ * allocation error */
 static void check_decl_state(SymState state, int line, const char *redef_msg) {
   if (state == SYM_REDEFINED) {
     error_exit(ERR_REDEFINITION, line, redef_msg);
@@ -317,7 +321,7 @@ static DataType check_binary_op(AstNode *expr) {
     }
     t = TYPE_BOOLEAN;
     break;
-  //BOOLTHEN
+  // BOOLTHEN
   case OP_AND:
   case OP_OR:
     if (l != TYPE_BOOLEAN || r != TYPE_BOOLEAN) {
@@ -357,10 +361,11 @@ static DataType check_expr(AstNode *expr) {
       error_exit(ERR_UNDEFINED, expr->line_num, "Variable not found");
     }
     expr->data_type = sym->type;
-    replace_with_unique_name(&expr->data.ident.name, sym->unique_name, expr->line_num);
+    replace_with_unique_name(&expr->data.ident.name, sym->unique_name,
+                             expr->line_num);
     return expr->data_type;
   }
-  //BOOLTHEN - bool is alowed
+  // BOOLTHEN - bool is alowed
   case NODE_BOOL_LIT:
     expr->data_type = TYPE_BOOLEAN;
     return TYPE_BOOLEAN;
@@ -388,9 +393,9 @@ static DataType check_expr(AstNode *expr) {
   case NODE_CALL: {
     return check_call(expr);
   }
-  //ext. for control
+  // ext. for control
   case NODE_IF:
-  return check_if(expr, true);
+    return check_if(expr, true);
   default:
     error_exit(ERR_INTERNAL, expr->line_num, "Unknown expression kind");
   }
@@ -411,8 +416,8 @@ static void check_scoped_block(AstNode *block) {
     error_exit(ERR_INTERNAL, block->line_num, "Memory allocation failed");
   }
 }
-/* Checks one branch of an if (can be NODE_BLOCK, nested NODE_IF, or a single expr/stmt)
-   and returns its result type. */
+/* Checks one branch of an if (can be NODE_BLOCK, nested NODE_IF, or a single
+   expr/stmt) and returns its result type. */
 static DataType check_if_branch(AstNode *branch, bool as_expr) {
   if (branch == NULL) {
     return TYPE_UNIT;
@@ -453,12 +458,14 @@ static DataType check_if(AstNode *if_stmt, bool as_expr) {
     error_exit(ERR_TYPE, if_stmt->line_num, "Condition must be Boolean");
   }
 
-  DataType then_type = check_if_branch(if_stmt->data.if_stmt.then_body, as_expr);
+  DataType then_type =
+      check_if_branch(if_stmt->data.if_stmt.then_body, as_expr);
   AstNode *else_body = if_stmt->data.if_stmt.else_body;
 
   if (else_body == NULL) {
     if (as_expr) {
-      error_exit(ERR_TYPE, if_stmt->line_num, "If expression requires else branch");
+      error_exit(ERR_TYPE, if_stmt->line_num,
+                 "If expression requires else branch");
     }
     if_stmt->data_type = TYPE_UNIT;
     return TYPE_UNIT;
@@ -473,7 +480,8 @@ static DataType check_if(AstNode *if_stmt, bool as_expr) {
     } else if (both_numeric(then_type, else_type)) {
       if_stmt->data_type = numeric_result(then_type, else_type);
     } else {
-      error_exit(ERR_TYPE, if_stmt->line_num, "Incompatible types in if expression");
+      error_exit(ERR_TYPE, if_stmt->line_num,
+                 "Incompatible types in if expression");
     }
     return if_stmt->data_type;
   }
@@ -545,7 +553,8 @@ static void check_assign(AstNode *assign_stmt) {
   }
   // an assignment is a statement without a value
   assign_stmt->data_type = TYPE_UNIT;
-  replace_with_unique_name(&assign_stmt->data.assign.name, sym->unique_name, assign_stmt->line_num);
+  replace_with_unique_name(&assign_stmt->data.assign.name, sym->unique_name,
+                           assign_stmt->line_num);
 }
 
 /* Checks the type of a block node and its statements*/
@@ -586,7 +595,8 @@ static void check_for(AstNode *for_stmt) {
       error_exit(ERR_TYPE, for_stmt->line_num, "For step must be Int");
     }
     if (is_zero_step_literal(for_stmt->data.for_stmt.jump)) {
-      error_exit(ERR_OTHER_SEMANTIC, for_stmt->line_num, "For loop step cannot be zero");
+      error_exit(ERR_OTHER_SEMANTIC, for_stmt->line_num,
+                 "For loop step cannot be zero");
     }
   }
 
@@ -598,10 +608,12 @@ static void check_for(AstNode *for_stmt) {
   SymState state = symtable_declare_var(
       symtable, for_stmt->data.for_stmt.var_name, TYPE_INT, false, &var_sym);
   check_decl_state(state, for_stmt->line_num, "Loop variable redefined.");
-  replace_with_unique_name(&for_stmt->data.for_stmt.var_name, var_sym->unique_name, for_stmt->line_num);
+  replace_with_unique_name(&for_stmt->data.for_stmt.var_name,
+                           var_sym->unique_name, for_stmt->line_num);
 
   // check all guards (each must be Boolean, loop variable is visible here)
-  for (AstNode *g = for_stmt->data.for_stmt.first_guard; g != NULL; g = g->next) {
+  for (AstNode *g = for_stmt->data.for_stmt.first_guard; g != NULL;
+       g = g->next) {
     DataType g_type = check_expr(g);
     if (g_type != TYPE_BOOLEAN) {
       error_exit(ERR_TYPE, g->line_num, "For guard must be Boolean");
@@ -659,54 +671,58 @@ static void analyze_function(AstNode *func) {
 
     check_decl_state(state, param->line_num, "Parameter redefined.");
     // here deleted bc. BOOLTHEN
-    replace_with_unique_name(&param->data.param.name, param_sym->unique_name, param->line_num);
+    replace_with_unique_name(&param->data.param.name, param_sym->unique_name,
+                             param->line_num);
   }
-// check the body, then close the scope
-AstNode *body = func->data.func_def.body;
-AstNode *last = last_stmt(body);
-bool last_if_as_expr = (last != NULL && last->kind == NODE_IF &&
-                        last->data.if_stmt.else_body != NULL &&
-                        !(sym->explicit_type && sym->type == TYPE_UNIT));
+  // check the body, then close the scope
+  AstNode *body = func->data.func_def.body;
+  AstNode *last = last_stmt(body);
+  bool last_if_as_expr = (last != NULL && last->kind == NODE_IF &&
+                          last->data.if_stmt.else_body != NULL &&
+                          !(sym->explicit_type && sym->type == TYPE_UNIT));
 
-for (AstNode *stmt = body->data.block.first; stmt != NULL; stmt = stmt->next) {
-  if (stmt == last && last_if_as_expr) {
-    check_if(stmt, true);
-  } else {
-    check_statement(stmt);
-  }
-}
-if (!(symtable_pop_scope(symtable))) {
-  error_exit(ERR_INTERNAL, func->line_num, "Memory allocation failed");
-}
-
-// return type not given: infer it from the last statement of the body
-if (!sym->explicit_type) {
-  if (last != NULL && last->kind == NODE_IF) {
-    sym->type = last->data_type; // TYPE_UNIT if without else, otherwise inferred expr type
-  } else {
-    sym->type = block_result_type(body);
-  }
-  if (sym->type == TYPE_UNKNOWN) {
-    error_exit(ERR_TYPE, func->line_num, "Cannot infer return type");
-  }
-}
-
-// return type given: the body must match it
-if (sym->explicit_type) {
-  if (sym->type == TYPE_UNIT) {
-    // ok, value will be lost
-  } else if (block_ends_with_return(body)) {
-    // ok, every path returns
-  } else if (last != NULL && last->kind == NODE_IF) {
-    if (last->data.if_stmt.else_body == NULL ||
-        !is_assignable(sym->type, last->data_type)) {
-      error_exit(ERR_TYPE, func->line_num, "If expression type does not match return type");
+  for (AstNode *stmt = body->data.block.first; stmt != NULL;
+       stmt = stmt->next) {
+    if (stmt == last && last_if_as_expr) {
+      check_if(stmt, true);
+    } else {
+      check_statement(stmt);
     }
-  } else if (!is_assignable(sym->type, block_result_type(body))) {
-    error_exit(ERR_TYPE, func->line_num,
-               "Body type does not match return type");
   }
-}
+  if (!(symtable_pop_scope(symtable))) {
+    error_exit(ERR_INTERNAL, func->line_num, "Memory allocation failed");
+  }
+
+  // return type not given: infer it from the last statement of the body
+  if (!sym->explicit_type) {
+    if (last != NULL && last->kind == NODE_IF) {
+      sym->type = last->data_type; // TYPE_UNIT if without else, otherwise
+                                   // inferred expr type
+    } else {
+      sym->type = block_result_type(body);
+    }
+    if (sym->type == TYPE_UNKNOWN) {
+      error_exit(ERR_TYPE, func->line_num, "Cannot infer return type");
+    }
+  }
+
+  // return type given: the body must match it
+  if (sym->explicit_type) {
+    if (sym->type == TYPE_UNIT) {
+      // ok, value will be lost
+    } else if (block_ends_with_return(body)) {
+      // ok, every path returns
+    } else if (last != NULL && last->kind == NODE_IF) {
+      if (last->data.if_stmt.else_body == NULL ||
+          !is_assignable(sym->type, last->data_type)) {
+        error_exit(ERR_TYPE, func->line_num,
+                   "If expression type does not match return type");
+      }
+    } else if (!is_assignable(sym->type, block_result_type(body))) {
+      error_exit(ERR_TYPE, func->line_num,
+                 "Body type does not match return type");
+    }
+  }
 
   //@main must end up with return type Unit
   if (sym->is_main && (sym->type != TYPE_UNIT)) {
@@ -751,7 +767,8 @@ static void check_var_def(AstNode *var_def) {
   check_decl_state(state, var_def->line_num, "Variable redefined.");
   // store the type for the generator
   var_def->data_type = final_type;
-  replace_with_unique_name(&var_def->data.var_def.name, sym->unique_name, var_def->line_num);
+  replace_with_unique_name(&var_def->data.var_def.name, sym->unique_name,
+                           var_def->line_num);
 }
 
 /* Checks the type of a statement node. */
@@ -765,7 +782,7 @@ static void check_statement(AstNode *stmt) {
     check_assign(stmt);
     break;
   case NODE_IF:
-    check_if(stmt,false);
+    check_if(stmt, false);
     break;
   case NODE_WHILE:
     check_while(stmt);
@@ -778,7 +795,7 @@ static void check_statement(AstNode *stmt) {
     break;
   case NODE_FOR:
     check_for(stmt);
-  break;
+    break;
 
   /* bare expressions: tolerated only for hand-built test ASTs.
      The parser always wraps an expression statement in NODE_EXPR_STMT,

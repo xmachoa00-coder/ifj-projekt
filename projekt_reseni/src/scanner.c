@@ -28,7 +28,6 @@ typedef struct {
   TokenType type;
 } Keyword;
 
-
 static const Keyword keywords[] = {
     {"def", TOKEN_KW_DEF},         {"val", TOKEN_KW_VAL},
     {"var", TOKEN_KW_VAR},         {"import", TOKEN_KW_IMPORT},
@@ -315,7 +314,7 @@ static Token scan_string(void) {
         if (c == EOF) {
           error_exit(ERR_LEXICAL, line, "unterminated multi-line string");
         }
-                if (c == '"') {
+        if (c == '"') {
           int quotes = 1;
           while (quotes < 3) {
             int q = next_char();
@@ -651,7 +650,8 @@ static Token scan_token(void) {
         continue;
       }
       if (n == '*') {
-        if (skip_block_comment()) { /* acts as a line break, NOT a physical line start */
+        if (skip_block_comment()) { /* acts as a line break, NOT a physical line
+                                       start */
           if (paren_depth > 0) {
             nl_before_flag = true;
           } else if (!last_was_eol) {
