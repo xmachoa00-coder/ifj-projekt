@@ -767,3 +767,10 @@ void token_free(Token *token) {
     token->string_value = NULL;
   }
 }
+
+void scanner_cleanup(void) {
+  for (int i = 0; i < queue_count; i++) {
+    token_free(&queue[i]);
+  }
+  queue_count = 0;
+}
