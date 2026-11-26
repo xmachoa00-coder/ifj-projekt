@@ -28,15 +28,6 @@ typedef struct {
   TokenType type;
 } Keyword;
 
-/*
-typedef enum {
-    STATE_START, // new token
-    STATE_IDENTIFIER, // middle of identifier
-    STATE_NUMBER, // nebo STATE_INT, STATE_DOUBLE
-    STATE_STRING,
-    STATE_COMMENT,
-} State;
-*/
 
 static const Keyword keywords[] = {
     {"def", TOKEN_KW_DEF},         {"val", TOKEN_KW_VAL},
@@ -217,7 +208,8 @@ static Token scan_identifier(int c) {
   unget_char(c);
 
   if (strcmp(buf.data, "_") == 0) {
-    error_exit(ERR_LEXICAL, line, "'_' alone is not an identifier");
+    buffer_free(&buf);
+    return make_token(TOKEN_UNDERSCORE);
   }
 
   TokenType type = lookup_keyword(buf.data);
