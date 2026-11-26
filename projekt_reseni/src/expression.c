@@ -285,6 +285,11 @@ static void reduce(Stack *s, int line){
             n=ast_new_node(NODE_IDENT,top.token.line);
             n->data.ident.name=top.token.string_value;
             break;
+        case TOKEN_KW_TRUE:
+        case TOKEN_KW_FALSE:
+            n = ast_new_node(NODE_BOOL_LIT, top.token.line);
+            n->data.bool_lit.val = (top.token.type == TOKEN_KW_TRUE);
+            break;
 
         default:
             //TODO: ast-extensions BOOL

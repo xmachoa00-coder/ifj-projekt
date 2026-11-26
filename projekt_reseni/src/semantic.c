@@ -335,6 +335,9 @@ static DataType check_binary_op(AstNode *expr) {
 /* Checks the type of an expression node and returns its DataType, return The
  * DataType of the expression */
 static DataType check_expr(AstNode *expr) {
+  if (expr == NULL) {
+  return TYPE_UNKNOWN;
+}
   switch (expr->kind) {
   // literals: the type is given by the node kind
   case NODE_INT_LIT:
