@@ -6,19 +6,12 @@
  */
 
 #include "cleanup.h"
+#include "ast.h"
 #include "symtable.h"
 #include <stdio.h>
-#include "ast.h"
 
 void cleanup_all(void) {
-  /* Each module adds its own cleanup call here when it is ready.
-   * Order: free things that point into other structures first.
-   *
-   * TODO: generator_cleanup();
-   * TODO: semantic_cleanup();
-   * TODO: symtable_cleanup();
-   * TODO: lexer_cleanup();
-   */
+
   ast_free_all();
   cleanup_symtable();
 }
