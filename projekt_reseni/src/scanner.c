@@ -28,15 +28,6 @@ typedef struct {
   TokenType type;
 } Keyword;
 
-/*
-typedef enum {
-    STATE_START, // new token
-    STATE_IDENTIFIER, // middle of identifier
-    STATE_NUMBER, // nebo STATE_INT, STATE_DOUBLE
-    STATE_STRING,
-    STATE_COMMENT,
-} State;
-*/
 
 static const Keyword keywords[] = {
     {"def", TOKEN_KW_DEF},         {"val", TOKEN_KW_VAL},
@@ -217,7 +208,8 @@ static Token scan_identifier(int c) {
   unget_char(c);
 
   if (strcmp(buf.data, "_") == 0) {
-    error_exit(ERR_LEXICAL, line, "'_' alone is not an identifier");
+    buffer_free(&buf);
+    return make_token(TOKEN_UNDERSCORE);
   }
 
   TokenType type = lookup_keyword(buf.data);
@@ -252,34 +244,22 @@ static Token scan_number(int c) {
   buffer_init(&buf);
   bool is_double = false;
 
+  if (c == '0') { /* a non-zero literal must not start with zero */
+    int n = next_char();
+    if (isdigit(n) || n == '_') {
+      error_exit(ERR_LEXICAL, line, "leading zero in number literal");
+    }
+    unget_char(n);
+  }
+  c = read_digits(&buf, c);
   if (c == '.') {
-    buffer_append(&buf, '0');
-    buffer_append(&buf, '.');
-    c = next_char();
-    if (!isdigit((unsigned char)c)) {
-      error_exit(ERR_LEXICAL, line,
-                 "decimal point must be followed by a digit");
-    }
-    c = read_digits(&buf, c);
-    is_double = true;
-  } else {
-    if (c == '0') { /* a non-zero literal must not start with zero */
-      int n = next_char();
-      if (isdigit(n) || n == '_') {
-        error_exit(ERR_LEXICAL, line, "leading zero in number literal");
-      }
-      unget_char(n);
-    }
-    c = read_digits(&buf, c);
-    if (c == '.') {
-      int n = next_char();
-      if (isdigit(n)) {
-        buffer_append(&buf, '.');
-        c = read_digits(&buf, n);
-        is_double = true;
-      } else {
-        unget_char(n); /* "1.toString": the dot is returned below as well */
-      }
+    int n = next_char();
+    if (isdigit(n)) {
+      buffer_append(&buf, '.');
+      c = read_digits(&buf, n);
+      is_double = true;
+    } else {
+      unget_char(n); /* "1.toString": the dot is returned below as well */
     }
   }
 
@@ -297,8 +277,8 @@ static Token scan_number(int c) {
     c = read_digits(&buf, c);
   }
 
-  if (is_double && (c == 'd' || c == 'D')) { /* optional suffix */
-    c = next_char();
+  if (isalpha((unsigned char)c) || c == '_') {
+    error_exit(ERR_LEXICAL, line, "invalid suffix in number literal");
   }
   unget_char(c);
 
@@ -335,16 +315,30 @@ static Token scan_string(void) {
         if (c == EOF) {
           error_exit(ERR_LEXICAL, line, "unterminated multi-line string");
         }
-        if (c == '"') {
-          int a = next_char();
-          if (a == '"') {
-            int b = next_char();
-            if (b == '"') {
+                if (c == '"') {
+          int quotes = 1;
+          while (quotes < 3) {
+            int q = next_char();
+            if (q == '"') {
+              quotes++;
+            } else {
+              unget_char(q);
               break;
             }
-            unget_char(b);
           }
-          unget_char(a);
+          if (quotes == 3) {
+            int extra = next_char();
+            while (extra == '"') {
+              buffer_append(&buf, '"');
+              extra = next_char();
+            }
+            unget_char(extra);
+            break;
+          }
+          for (int i = 0; i < quotes; i++) {
+            buffer_append(&buf, '"');
+          }
+          continue;
         }
         buffer_append(&buf, (char)c);
       }
@@ -657,15 +651,12 @@ static Token scan_token(void) {
         continue;
       }
       if (n == '*') {
-        if (skip_block_comment()) { /* acts as a line break */
+        if (skip_block_comment()) { /* acts as a line break, NOT a physical line start */
           if (paren_depth > 0) {
             nl_before_flag = true;
-          } else {
-            at_line_start = true;
-            if (!last_was_eol) {
-              token_line = line - 1;
-              return make_token(TOKEN_EOL);
-            }
+          } else if (!last_was_eol) {
+            token_line = line;
+            return make_token(TOKEN_EOL);
           }
         }
         continue;
@@ -680,11 +671,6 @@ static Token scan_token(void) {
       return scan_number(c);
     }
     if (c == '.') {
-      int n = next_char();
-      unget_char(n);
-      if (isdigit(n)) {
-        return scan_number('.');
-      }
       return make_token(TOKEN_DOT);
     }
     if (c == '"') {
