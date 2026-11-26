@@ -1,0 +1,227 @@
+\subsection{Rekurzivní sestup}
+
+Každý neterminál má svou funkci, např.~\texttt{<for>} $\rightarrow$ \texttt{parse\_for()}, \texttt{<statement>} $\rightarrow$ \texttt{statement()}  a funkce se navzájem volají.
+Parser se rozhoduje podle aktuálního tokenu \texttt{currentT}. Pomocí funkce \texttt{expect()} se rozhodne, jestli přišel očekávaný token a načte další, a když ne, tak skončí chybou 2.
+Když přijde \texttt{TOKEN\_IDENTIFIER}, tak se pomocí \texttt{scanner\_peek(0)} dívá dopředu a rozhoduje se na základě \texttt{TOKEN\_ASSIGN}, jestli je to výraz, nebo přiřazení do proměnné.
+Když se objeví výraz, tak se volá funkce \texttt{expression()} (precedenční analýza). Ta potom vrátí hotový podstrom AST.
+Každá funkce v parseru vrací uzel AST a \texttt{parse()} vrací kořen \texttt{NODE\_PROGRAM}, který dostane sémantická analýza.
+
+\subsection{LL gramatika}
+
+{\small
+\begin{verbatim}
+1. <program>           -> <prolog> <function_list> EOF
+2. <prolog>            -> IMPORT IDENT DOT MUL EOL
+3. <function_list>     -> <function> <function_list>
+4.                     -> eps
+5. <function>          -> <main_opt> DEF IDENT LRBR <in_barcket> RRBR <ret_type_opt> ASSIGN <body>
+6. <data_type>         -> DT_INT
+7.                     -> DT_DOUBLE
+8.                     -> DT_STRING
+9.                     -> DT_BOOLEAN   
+10.                    -> DT_UNIT
+11. <in_barcket>       -> <list>
+12. <main_opt>         -> AT_MAIN <eol_opt>
+13.                    -> eps
+14. <eol_opt>          -> EOL
+15.                    -> eps
+16. <ret_type_opt>     ->COLON <data_type>
+17.                    -> eps               
+18. <list>             -> IDENT COLON <data_type> <list_add>
+19.                    ->eps
+20. <list_add>         -> COM IDENT COLON <data_type> <list_add>
+21.                    -> eps
+22. <body>             -> <expr> EOL
+23.                    -> EOL INDENT <statement_list> DEDENT
+24. <statement_list>   -> <statement> <statement_add>
+25. <statement>        -> VAL IDENT <ret_type_opt> ASSIGN <expr> EOL
+26.                    -> VAR IDENT <ret_type_opt> ASSIGN <expr> EOL
+27.                    -> <ret> 
+28.                    -> <while>
+29.                    -> <if>
+30.                    -> IDENT ASSIGN <expr> EOL
+31.                    -> <expr> EOL   // oba můžou začít s IDENT
+32.                    -> <for>
+33. <statement_add>    -> <statement> <statement_add>
+34.                    -> eps
+35. <ret>              -> RETURN <expr_opt> EOL
+36. <expr_opt>         -> <expr>
+37.                    -> eps
+38. <while>            -> KW_WHILE <expr> KW_DO EOL INDENT <statement_list> DEDENT
+39. <if>               -> KW_IF <expr> KW_THEN <body_branch> <else>
+40. <body_branch>      -> EOL INDENT <statement_list> DEDENT
+41.                    -> <expr> 
+42. <else>             -> KW_ELSE <else_choose>
+43.                    -> eps
+44. <else_choose>      -> <if>
+45.                    -> <body_branch>
+46. <call>             -> IDENT LRBR <args> RRBR    // <call> používá precedenční analýza
+47. <args>             -> <expr> <args_add>
+48.                    -> eps
+49. <args_add>         -> COM <expr> <args_add>
+50.                    -> eps
+51. <for>              -> KW_FOR <for_choose>
+52. <for_choose>       -> <for_inline> 
+53.                    -> <for_more>                      
+54. <for_inline>       -> IDENT LARROW <expr> <range> <guards> KW_DO <body>
+55. <for_more>         -> EOL INDENT IDENT LARROW <expr> <range> EOL <guard_eol> DEDENT KW_DO <body>
+56. <range>            -> IDENT(to) <expr> <step>
+57.                    -> IDENT(until) <expr> 
+58. <step>             -> IDENT(by) <expr>
+59.                    -> eps
+60. <guards>           -> KW_IF <expr> <guards>
+61.                    -> eps
+62. <guard_eol>        -> KW_IF <expr> EOL <guard_eol>
+63.                    -> eps
+\end{verbatim}
+}
+
+\begin{landscape}
+\subsection{LL tabulka}
+{\scriptsize
+\begin{tabular}{|l|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|} 
+\hline
+  & IDENT & EOL & INDENT & DEDENT & COLON & KW\_DO & KW\_ELSE & KW\_IF & KW\_THEN & KW\_WHILE & DOT & COM & AT\_MAIN & LRBR & RRBR & EOF & IMPORT & DT\_BOOLEAN & DT\_DOUBLE & DT\_INT & DT\_STRING & DT\_UNIT & VAL & VAR & ASSIGN & DEF & RETURN & LARROW & MUL & $\langle$expr$\rangle$ & KW\_FOR & IDENT(to) & IDENT(until) & IDENT(by) \\
+\hline
+$\langle$program$\rangle$        &       &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &   1    &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$prolog$\rangle$         &       &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &   2    &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$function\_list$\rangle$  &       &     &        &        &       &       &         &       &         &          &     &     &    3    &      &      &  4  &        &            &           &        &           &         &     &     &        &  3  &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$function$\rangle$       &       &     &        &        &       &       &         &       &         &          &     &     &    5    &      &      &     &        &            &           &        &           &         &     &     &        &  5  &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$data\_type$\rangle$      &       &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &     9      &     7     &    6   &     8     &    10   &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$in\_barcket$\rangle$     &  11   &     &        &        &       &       &         &       &         &          &     &     &         &      &  11  &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$main\_opt$\rangle$       &       &     &        &        &       &       &         &       &         &          &     &     &    12   &      &      &     &        &            &           &        &           &         &     &     &        &  13 &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$eol\_opt$\rangle$        &       & 14  &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &  15 &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$ret\_type\_opt$\rangle$   &       &     &        &        &   16  &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &   17   &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$list$\rangle$           &  18   &     &        &        &       &       &         &       &         &          &     &     &         &      &  19  &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$list\_add$\rangle$       &       &     &        &        &       &       &         &       &         &          &     &  20 &         &      &  21  &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$body$\rangle$           &       & 23  &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &   22   &        &           &              &           \\
+\hline
+$\langle$statement\_list$\rangle$ &  24   &     &        &        &       &       &         &   24  &         &    24    &     &     &         &      &      &     &        &            &           &        &           &         & 24  &  24 &        &     &   24   &        &     &   24   &   24   &           &              &           \\
+\hline
+$\langle$statement$\rangle$      &  30   &     &        &        &       &       &         &   29  &         &    28    &     &     &         &      &      &     &        &            &           &        &           &         & 25  &  26 &        &     &   27   &        &     &   31   &   32   &           &              &           \\
+\hline
+$\langle$statement\_add$\rangle$  &  33   &     &        &   34   &       &       &         &   33  &         &    33    &     &     &         &      &      &     &        &            &           &        &           &         & 33  &  33 &        &     &   33   &        &     &   33   &   33   &           &              &           \\
+\hline
+$\langle$ret$\rangle$            &       &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &   35   &        &     &        &        &           &              &           \\
+\hline
+$\langle$expr\_opt$\rangle$       &       & 37  &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &   36   &        &           &              &           \\
+\hline
+$\langle$while$\rangle$          &       &     &        &        &       &       &         &       &         &    38    &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$if$\rangle$             &       &     &        &        &       &       &         &   39  &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$body\_branch$\rangle$    &       & 40  &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &   41   &        &           &              &           \\
+\hline
+$\langle$else$\rangle$           &  43   &     &        &   43   &       &       &   42    &   43  &         &    43    &     &     &         &      &      &     &        &            &           &        &           &         & 43  &  43 &        &     &   43   &        &     &   43   &   43   &           &              &           \\
+\hline
+$\langle$else\_choose$\rangle$    &       & 45  &        &        &       &       &         &   44  &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &   45   &        &           &              &           \\
+\hline
+$\langle$call$\rangle$           &  46   &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$args$\rangle$           &       &     &        &        &       &       &         &       &         &          &     &     &         &      &  48  &     &        &            &           &        &           &         &     &     &        &     &        &        &     &   47   &        &           &              &           \\
+\hline
+$\langle$args\_add$\rangle$       &       &     &        &        &       &       &         &       &         &          &     &  49 &         &      &  50  &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$for$\rangle$            &       &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &   51   &           &              &           \\
+\hline
+$\langle$for\_choose$\rangle$     &  52   & 53  &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$for\_inline$\rangle$     &  54   &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$for\_more$\rangle$       &       & 55  &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$step$\rangle$           &       & 59  &        &        &       &   59  &         &   59  &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &     58    \\
+\hline
+$\langle$range$\rangle$          &       &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &    56     &      57      &           \\
+\hline
+$\langle$guards$\rangle$         &       &     &        &        &       &   61  &         &   60  &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$guard\_eol$\rangle$      &       &     &        &   63   &       &       &         &   62  &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+\end{tabular}
+}
+\begin{itemize}
+\item \texttt{<statement>}: při \texttt{IDENT} se parser mezi pravidly 30 a 31 rozhoduje podle dalšího tokenu.
+\item \texttt{<else\_choose>}: když přijde \texttt{KW\_IF}, tak se volí pravidlo 44 nebo 45, protože oba začínají \texttt{if}, ale zvolí se 44, protože výsledek by byl stejný
+\item \texttt{to/until/by}: lexer je vrací jako \texttt{IDENT}, parser je rozlišuje podle jména, a proto mají vlastní sloupce.
+\end{itemize}
+\end{landscape}
+
+\subsection{Precedenční analýza}
+
+Kdykoliv parser narazí v gramatice na \texttt{<expr>}, zavolá \texttt{expression()}. Ten zpracuje celý výraz a vrátí podstrom AST.
+\texttt{expression()} má zásobník. Pro vrchní terminál na zásobníku a aktuální token se podívá do precedenční tabulky, která řekne, jestli token přidat na zásobník (shift), nebo zredukovat vrchol zásobníku (reduce). Při reduce vznikne uzel AST.
+Token, který do výrazu nepatří, např. \texttt{EOL}, se bere jako \$, tedy konec výrazu. Stejně se berou \texttt{to/until/by} za operandem a \texttt{)}, když na zásobníku už nic neotevřelo závorku (konec argumentu volání).
+Když přijde \texttt{IDENT} a za ním \texttt{(}, tak se volá \texttt{parse\_call()}. Ten zpracuje argumenty přes další \texttt{expression()} a výsledek se na zásobník vloží jako hotový výraz.
+
+\subsection{Precedenční tabulka}
+
+{\scriptsize
+\begin{tabular}{|l|c|c|c|c|c|c|c|c|c|c|c|} 
+\hline
+            &    U   &    MD    &  AS   &   REL   &  EQ   &   AND  &   OR  &    (   &    )   &    i    &   \$\\
+\hline
+unary !+-    &  $<$ & $>$   &    $>$   &    $>$    &   $>$    &   $>$   &    $>$    &   $<$    &   $>$   &    $<$   &    $>$    \\ 
+\hline      
+*/           &  $<$    &   $>$    &   $>$     &  $>$  &    $>$    &   $>$   &    $>$   &    $<$   &    $>$   &    $<$   &    $>$\\
+\hline
+binary +- ++ &  $<$    &   $<$   &    $>$  &     $>$  &     $>$    &   $>$    &   $>$   &    $<$   &    $>$   &    $<$    &   $>$\\
+\hline
+$<$ $<$= $>$ $>$=    &  $<$    &   $<$&       $<$  &        &     $>$   &    $>$   &    $>$  &     $<$   &    $>$   &    $<$&       $>$ \\      
+\hline
+== !=        &  $<$   &    $<$    &   $<$&       $<$&       &        $>$&       $>$&       $<$&       $>$&       $<$&       $>$\\   
+\hline
+\&\&           &  $<$&       $<$&       $<$&       $<$&       $<$&       $>$&       $>$&       $<$&       $>$&       $<$&       $>$\\
+\hline
+\texttt{||}           &  $<$&       $<$&       $<$&       $<$&       $<$&       $<$&       $>$&       $<$&       $>$&       $<$&       $>$\\
+\hline
+(            &  $<$&       $<$       &$<$&       $<$&       $<$&       $<$&       $<$&       $<$&       =&       $<$&        \\
+\hline
+)            &          &$>$&       $>$&       $>$&       $>$&       $>$&       $>$&               &$>$&               &$>$\\       
+\hline
+i            &          &$>$&       $>$&       $>$&       $>$&       $>$&       $>$&               &$>$&               &$>$\\
+\hline
+\$            &  $<$&       $<$&       $<$&       $<$&       $<$&       $<$&       $<$&       $<$&               &$<$&       OK\\
+\hline
+\end{tabular}
+}
+\begin{itemize}
+    \item unární !+-       = U
+    \item */              = MD
+    \item binární +- ++    = AS
+    \item $<$ $<$= $>$ $>$=       = REL
+    \item == !=           = EQ
+    \item \&\&              = AND
+    \item \texttt{||}              = OR          
+
+    \item $>$   = redukce
+    \item $<$   = přidat na zásobník
+    \item prázdná buňka    = chyba 2
+    \item =   = patří k sobě
+    \item i   = identifikátor nebo literál (int, double, string, true, false)
+    \item \$   = konec výrazu / dno zásobníku
+    \item OK  = úspěšně zpracovaný výraz
+
+    \item řádky   = vrchol zásobníku
+    \item sloupce = příchozí token
+    \item + / -   = je unární, když před ním není operand nebo \texttt{)}, jinak je binární.
+    \item E       = je už redukovaný výraz a při hledání je přeskočen
+    \item FUNEXP  = volání funkce se řeší mimo tabulku
+\end{itemize}
+
+\subsection{AST}
+
+Každý uzel ve stromu má \texttt{kind}, který určuje jeho typ, např. \texttt{NODE\_FOR}.
+Seznamy jsou propojeny pomocí \texttt{next}, např. funkce.
+Přes \texttt{alloc\_next} jsou všechny uzly spojené do seznamu, jak se postupně vytvářely, pro lepší uvolňování při chybě nebo na konci programu pomocí \texttt{ast\_free\_all()}.
