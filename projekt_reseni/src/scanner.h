@@ -115,4 +115,7 @@ Token scanner_peek(int n);
 /* free memory owned by token */
 void token_free(Token *token);
 
+/* free any remaining tokens buffered in the scanner */
+void scanner_cleanup(void);
+
 #endif
