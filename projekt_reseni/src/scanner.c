@@ -657,11 +657,6 @@ static Token scan_token(void) {
       return scan_number(c);
     }
     if (c == '.') {
-      int n = next_char();
-      unget_char(n);
-      if (isdigit(n)) {
-        return scan_number('.');
-      }
       return make_token(TOKEN_DOT);
     }
     if (c == '"') {
