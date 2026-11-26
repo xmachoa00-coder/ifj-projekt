@@ -1,3 +1,9 @@
+\begin{itemize}
+  \item \texttt{parser.c/.h} -- syntaktická analýza psaná rekurzivním sestupem, vstupem jsou tokeny od lexeru a výstupem je AST.
+  \item \texttt{expression.c/.h} -- precedenční analýza výrazů, využívá zásobník a precedenční tabulku, výsledkem je podstrom AST.
+  \item \texttt{ast.c/.h} -- definice uzlů stromu (\texttt{AstNode}, druhy uzlů, datové typy, operátory), vytváření uzlů pomocí \texttt{ast\_new\_node()} a uvolňování stromu pomocí \texttt{ast\_free\_all()}.
+\end{itemize}
+
 \subsection{Rekurzivní sestup}
 
 Každý neterminál má svou funkci, např.~\texttt{<for>} $\rightarrow$ \texttt{parse\_for()}, \texttt{<statement>} $\rightarrow$ \texttt{statement()}  a funkce se navzájem volají.
@@ -75,6 +81,12 @@ Každá funkce v parseru vrací uzel AST a \texttt{parse()} vrací kořen \textt
 63.                    -> eps
 \end{verbatim}
 }
+\begin{itemize}
+    \item Všude, kde je na konci příkazu \texttt{EOL}, může být i \texttt{;}, to zpracovává \texttt{end\_of\_statement()}.
+    \item Lexer po \texttt{DEDENT} neposílá \texttt{EOL}, parser to pozná přes \texttt{last\_dedent}.
+    \item Koncová čárka před \texttt{)} je povolená jen tehdy, když je \texttt{)} na novém řádku (\texttt{nl\_before}).
+    \item U příkazu \texttt{if} je za jednořádkovou větví \texttt{EOL}, za blokem není.
+\end{itemize}
 
 \begin{landscape}
 \subsection{LL tabulka}
@@ -164,6 +176,7 @@ Kdykoliv parser narazí v gramatice na \texttt{<expr>}, zavolá \texttt{expressi
 \texttt{expression()} má zásobník. Pro vrchní terminál na zásobníku a aktuální token se podívá do precedenční tabulky, která řekne, jestli token přidat na zásobník (shift), nebo zredukovat vrchol zásobníku (reduce). Při reduce vznikne uzel AST.
 Token, který do výrazu nepatří, např. \texttt{EOL}, se bere jako \$, tedy konec výrazu. Stejně se berou \texttt{to/until/by} za operandem a \texttt{)}, když na zásobníku už nic neotevřelo závorku (konec argumentu volání).
 Když přijde \texttt{IDENT} a za ním \texttt{(}, tak se volá \texttt{parse\_call()}. Ten zpracuje argumenty přes další \texttt{expression()} a výsledek se na zásobník vloží jako hotový výraz.
+Když přijde \texttt{if} a za ním výraz, tak se volá \texttt{parse\_if()} (CONTROL).
 
 \subsection{Precedenční tabulka}
 
