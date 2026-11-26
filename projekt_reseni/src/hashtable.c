@@ -1,8 +1,7 @@
-
 /*
  * Project: IFJ26 compiler
  * File: hashtable.c
- * Description: hashtable
+ * Description: Hash table implementation with separate chaining and dynamic resizing
  * Authors: Petra Továrková (xtovarp00)
  */
 
@@ -11,21 +10,27 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* one item stored in the hash table */
+/**
+ * @brief Single node in a bucket's linked list.
+ */
 typedef struct HashNode {
   char *key;
   void *value;
   struct HashNode *next;
 } HashNode;
 
-/* hash table structure */
+/**
+ * @brief Internal hash table representation.
+ */
 struct HashTable {
   HashNode **buckets;
   size_t capacity;
   size_t size;
 };
 
-/* creates a copy of a string */
+/**
+ * @brief Allocates and returns a duplicate of a NUL-terminated string.
+ */
 static char *copy_string(const char *text) {
   size_t length = strlen(text);
   char *copy = malloc(length + 1);
@@ -38,7 +43,9 @@ static char *copy_string(const char *text) {
   return copy;
 }
 
-/* calculates hash value for a key */
+/**
+ * @brief Computes djb2 hash value for a string key.
+ */
 static size_t hash_key(const char *key) {
   size_t hash = 5381;
   int c;
@@ -50,19 +57,22 @@ static size_t hash_key(const char *key) {
   return hash;
 }
 
-/* returns index of a bucket for a key */
+/**
+ * @brief Maps a string key to a bucket index within table capacity.
+ */
 static size_t get_index(const HashTable *table, const char *key) {
   return hash_key(key) % table->capacity;
 }
 
-/* resizes the hash table */
+/**
+ * @brief Doubles the bucket array capacity and rehashes all existing nodes.
+ */
 static bool ht_resize(HashTable *table) {
   if (table->capacity > ((size_t)-1) / 2) {
     return false;
   }
 
   size_t new_capacity = table->capacity * 2;
-
   HashNode **new_buckets = calloc(new_capacity, sizeof(HashNode *));
 
   if (new_buckets == NULL) {
@@ -74,7 +84,6 @@ static bool ht_resize(HashTable *table) {
 
     while (node != NULL) {
       HashNode *next = node->next;
-
       size_t index = hash_key(node->key) % new_capacity;
 
       node->next = new_buckets[index];
@@ -85,27 +94,26 @@ static bool ht_resize(HashTable *table) {
   }
 
   free(table->buckets);
-
   table->buckets = new_buckets;
   table->capacity = new_capacity;
 
   return true;
 }
 
-/* creates an empty hash table */
+/**
+ * @brief Creates an empty hash table.
+ */
 HashTable *ht_create(size_t initial_capacity) {
   if (initial_capacity == 0) {
     initial_capacity = 16;
   }
 
   HashTable *table = malloc(sizeof(HashTable));
-
   if (table == NULL) {
     return NULL;
   }
 
   table->buckets = calloc(initial_capacity, sizeof(HashNode *));
-
   if (table->buckets == NULL) {
     free(table);
     return NULL;
@@ -117,7 +125,9 @@ HashTable *ht_create(size_t initial_capacity) {
   return table;
 }
 
-/* frees the hash table and its stored values */
+/**
+ * @brief Frees the hash table and all its stored entries.
+ */
 void ht_destroy(HashTable **table, void (*free_value)(void *)) {
   if (table == NULL || *table == NULL) {
     return;
@@ -128,7 +138,6 @@ void ht_destroy(HashTable **table, void (*free_value)(void *)) {
 
     while (node != NULL) {
       HashNode *next = node->next;
-
       free(node->key);
 
       if (free_value != NULL) {
@@ -145,34 +154,32 @@ void ht_destroy(HashTable **table, void (*free_value)(void *)) {
   *table = NULL;
 }
 
-/* inserts a new key and value into the table */
+/**
+ * @brief Inserts a new key-value pair and resizes when load factor exceeds 0.75.
+ */
 bool ht_insert(HashTable *table, const char *key, void *value) {
   if (table == NULL || key == NULL) {
     return false;
   }
 
   size_t index = get_index(table, key);
-
-  /* check if the key already exists */
   HashNode *node = table->buckets[index];
 
+  /* Check if the key already exists */
   while (node != NULL) {
     if (strcmp(node->key, key) == 0) {
       return false;
     }
-
     node = node->next;
   }
 
-  /* create a new item */
+  /* Allocate and initialize a new node */
   HashNode *new_node = malloc(sizeof(HashNode));
-
   if (new_node == NULL) {
     return false;
   }
 
   new_node->key = copy_string(key);
-
   if (new_node->key == NULL) {
     free(new_node);
     return false;
@@ -184,10 +191,10 @@ bool ht_insert(HashTable *table, const char *key, void *value) {
   table->buckets[index] = new_node;
   table->size++;
 
-  /* resize the table when the load factor exceeds 0.75 */
+  /* Resize the table when the load factor exceeds 0.75 */
   if (table->size > table->capacity - table->capacity / 4) {
     if (!ht_resize(table)) {
-      /* remove the just-inserted node on allocation failure so state stays consistent */
+      /* Roll back the insertion so the table remains consistent */
       table->buckets[index] = new_node->next;
       table->size--;
       free(new_node->key);
@@ -197,8 +204,11 @@ bool ht_insert(HashTable *table, const char *key, void *value) {
   }
 
   return true;
+}
 
-/* returns the value associated with a key */
+/**
+ * @brief Returns the value associated with the given key, or NULL if absent.
+ */
 void *ht_find(const HashTable *table, const char *key) {
   if (table == NULL || key == NULL) {
     return NULL;
@@ -211,7 +221,6 @@ void *ht_find(const HashTable *table, const char *key) {
     if (strcmp(node->key, key) == 0) {
       return node->value;
     }
-
     node = node->next;
   }
 
