@@ -3,6 +3,8 @@
  * File: test_scanner.c
  * Description: scanner tests
  * Authors: Petra Továrková (xtovarp00)
+ *
+ * AI-assisted (LLM used for test case generation and refactoring).
  */
 
 #include "../src/error.h"
