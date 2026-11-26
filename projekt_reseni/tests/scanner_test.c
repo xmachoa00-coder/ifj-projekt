@@ -221,7 +221,7 @@ static void test_newlines_in_parentheses(void)
     FILE *file = make_input("f(\n  1,\n  2\n)\nx\n");
     Token token;
 
-    next_type(TOKEN_IDENTIFIER);
+    expect_value(TOKEN_IDENTIFIER, "f");
     next_type(TOKEN_LPAREN);
 
     token = next_type(TOKEN_INT_LITERAL);
