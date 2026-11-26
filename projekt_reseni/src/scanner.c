@@ -315,16 +315,30 @@ static Token scan_string(void) {
         if (c == EOF) {
           error_exit(ERR_LEXICAL, line, "unterminated multi-line string");
         }
-        if (c == '"') {
-          int a = next_char();
-          if (a == '"') {
-            int b = next_char();
-            if (b == '"') {
+                if (c == '"') {
+          int quotes = 1;
+          while (quotes < 3) {
+            int q = next_char();
+            if (q == '"') {
+              quotes++;
+            } else {
+              unget_char(q);
               break;
             }
-            unget_char(b);
           }
-          unget_char(a);
+          if (quotes == 3) {
+            int extra = next_char();
+            while (extra == '"') {
+              buffer_append(&buf, '"');
+              extra = next_char();
+            }
+            unget_char(extra);
+            break;
+          }
+          for (int i = 0; i < quotes; i++) {
+            buffer_append(&buf, '"');
+          }
+          continue;
         }
         buffer_append(&buf, (char)c);
       }
