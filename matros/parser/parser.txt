@@ -1,68 +1,105 @@
-<program>           -> <prolog> <function_list> EOF
-
-<prolog>            -> IMPORT IDENT DOT MUL EOL
-
-<function_list>     -> <function> <function_list>
-                    -> ε
-
-<function>          -> <main_opt> DEF IDENT LRBR <in_barcket> RRBR <ret_type_opt> ASSIGN <body>
-
-<data_type>         -> DT_INT
-                    -> DT_DOUBLE
-                    -> DT_STRING
-                    -> DT_BOOLEAN   #BOOLTHEAN
-                    -> DT_UNIT
-
-<in_barcket>        -> <list>
-
-<main_opt>          -> AT_MAIN <eol_opt>
-                    -> ε
-
-<eol_opt>           -> EOL
-                    -> ε
-
-<ret_type_opt>      ->COLON <data_type>
-                    -> ε               
-
-<list>              -> IDENT COLON <data_type> <list_add>
-                    ->ε
-<list_add>          -> COM IDENT COLON <data_type> <list_add>
-                    -> ε
-
-<body>              -> <expr> EOL
-                    -> EOL INDENT <statement_list> DEDENT
-
-<statement_list>    -> <statement> <statement_add>
-
-<statement>         -> VAL IDENT <ret_type_opt> ASSIGN <expr> EOL
-                    -> VAR IDENT <ret_type_opt> ASSIGN <expr> EOL
-                    -> <ret> 
-                    -> <while>
-                    -> <if>
-                    -> IDENT ASSIGN <expr> EOL
-                    -> <expr> EOL   # both can start with IDENT
-
-<statement_add>     -> <statement> <statement_add>
-                    -> ε
-
-<ret>               -> RETURN <expr_opt> EOL
-
-<expr_opt>          -> <expr>
-                    -> ε
-
-<while>             -> KW_WHILE <expr> KW_DO EOL INDENT <statement_list> DEDENT
-
-<if>                -> KW_IF <expr> KW_THEN EOL INDENT <statement_list> DEDENT <else>
-
-<else>              -> KW_ELSE EOL INDENT <statement_list> DEDENT
-                    -> ε
-
-<call>              -> IDENT LRBR <args> RRBR
-
-<args>              -> <expr> <args_add>
-                    -> ε
-
-<args_add>          -> COM <expr> <args_add>
-                    -> ε
+1. <program>           -> <prolog> <function_list> EOF
+2. <prolog>            -> IMPORT IDENT DOT MUL EOL
+3. <function_list>     -> <function> <function_list>
+4.                     -> ε
+5. <function>          -> <main_opt> DEF IDENT LRBR <in_barcket> RRBR <ret_type_opt> ASSIGN <body>
+6. <data_type>         -> DT_INT
+7.                     -> DT_DOUBLE
+8.                     -> DT_STRING
+9.                     -> DT_BOOLEAN   #BOOLTHEAN
+10.                    -> DT_UNIT
+11. <in_barcket>       -> <list>
+12. <main_opt>         -> AT_MAIN <eol_opt>
+13.                    -> ε
+14. <eol_opt>          -> EOL
+15.                    -> ε
+16. <ret_type_opt>     ->COLON <data_type>
+17.                    -> ε               
+18. <list>             -> IDENT COLON <data_type> <list_add>
+19.                    ->ε
+20. <list_add>         -> COM IDENT COLON <data_type> <list_add>
+21.                    -> ε
+22. <body>             -> <expr> EOL
+23.                    -> EOL INDENT <statement_list> DEDENT
+24. <statement_list>   -> <statement> <statement_add>
+25. <statement>        -> VAL IDENT <ret_type_opt> ASSIGN <expr> EOL
+26.                    -> VAR IDENT <ret_type_opt> ASSIGN <expr> EOL
+27.                    -> <ret> 
+28.                    -> <while>
+29.                    -> <if>
+30.                    -> IDENT ASSIGN <expr> EOL
+31.                    -> <expr> EOL   # both can start with IDENT
+32.                    -> <for>
+33. <statement_add>    -> <statement> <statement_add>
+34.                    -> ε
+35. <ret>              -> RETURN <expr_opt> EOL
+36. <expr_opt>         -> <expr>
+37.                    -> ε
+38. <while>            -> KW_WHILE <expr> KW_DO EOL INDENT <statement_list> DEDENT
+39. <if>               -> KW_IF <expr> KW_THEN <body_branch> <else>
+40. <body_branch>      -> EOL INDENT <statement_list> DEDENT
+41.                    -> <expr> 
+42. <else>             -> KW_ELSE <else_choose>
+43.                    -> ε
+44. <else_choose>      -> <if>
+45.                    -> <body_branch>
+46. <call>             -> IDENT LRBR <args> RRBR    // <call> eses by precedenc analysis
+47. <args>             -> <expr> <args_add>
+48.                    -> ε
+49. <args_add>         -> COM <expr> <args_add>
+50.                    -> ε
+51. <for>              -> KW_FOR <for_choose>
+52. <for_choose>       -> <for_inline> 
+53.                    -> <for_more>                      
+54. <for_inline>       -> IDENT LARROW <expr> <range> <guards> KW_DO <body>
+55. <for_more>         -> EOL INDENT IDENT LARROW <expr> <range> EOL <guard_eol> DEDENT KW_DO <body>
+56. <range>            -> IDENT(to) <expr> <step>
+57.                    -> IDENT(until) <expr> 
+58. <step>             -> IDENT(by) <expr>
+59.                    -> ε
+60. <guards>           -> KW_IF <expr> <guards>
+61.                    -> ε
+62. <guard_eol>        -> KW_IF <expr> EOL <guard_eol>
+63.                    -> ε
 
 
+                 | IDENT | EOL | INDENT | DEDENT | COLON | KW_DO | KW_ELSE | KW_IF | KW_THEN | KW_WHILE | DOT | COM | AT_MAIN | LRBR | RRBR | EOF | IMPORT | DT_BOOLEAN | DT_DOUBLE | DT_INT | DT_STRING | DT_UNIT | VAL | VAR | ASSIGN | DEF | RETURN | LARROW | MUL | <expr> | KW_FOR | IDENT(to) | IDENT(until) | IDENT(by) |
+-----------------|-------|-----|--------|--------|-------|-------|---------|-------|---------|----------|-----|-----|---------|------|------|-----|--------|------------|-----------|--------|-----------|---------|-----|-----|--------|-----|--------|--------|-----|--------|--------|-----------|--------------|-----------|
+<program>        |       |     |        |        |       |       |         |       |         |          |     |     |         |      |      |     |   1    |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<prolog>         |       |     |        |        |       |       |         |       |         |          |     |     |         |      |      |     |   2    |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<function_list>  |       |     |        |        |       |       |         |       |         |          |     |     |    3    |      |      |  4  |        |            |           |        |           |         |     |     |        |  3  |        |        |     |        |        |           |              |           |
+<function>       |       |     |        |        |       |       |         |       |         |          |     |     |    5    |      |      |     |        |            |           |        |           |         |     |     |        |  5  |        |        |     |        |        |           |              |           |
+<data_type>      |       |     |        |        |       |       |         |       |         |          |     |     |         |      |      |     |        |     9      |     7     |    6   |     8     |    10   |     |     |        |     |        |        |     |        |        |           |              |           |
+<in_barcket>     |  11   |     |        |        |       |       |         |       |         |          |     |     |         |      |  11  |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<main_opt>       |       |     |        |        |       |       |         |       |         |          |     |     |    12   |      |      |     |        |            |           |        |           |         |     |     |        |  13 |        |        |     |        |        |           |              |           |
+<eol_opt>        |       | 14  |        |        |       |       |         |       |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |  15 |        |        |     |        |        |           |              |           |
+<ret_type_opt>   |       |     |        |        |   16  |       |         |       |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |   17   |     |        |        |     |        |        |           |              |           |
+<list>           |  18   |     |        |        |       |       |         |       |         |          |     |     |         |      |  19  |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<list_add>       |       |     |        |        |       |       |         |       |         |          |     |  20 |         |      |  21  |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<body>           |       | 23  |        |        |       |       |         |       |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |   22   |        |           |              |           |
+<statement_list> |  24   |     |        |        |       |       |         |   24  |         |    24    |     |     |         |      |      |     |        |            |           |        |           |         | 24  |  24 |        |     |   24   |        |     |   24   |   24   |           |              |           |
+<statement>      |  30   |     |        |        |       |       |         |   29  |         |    28    |     |     |         |      |      |     |        |            |           |        |           |         | 25  |  26 |        |     |   27   |        |     |   31   |   32   |           |              |           |
+<statement_add>  |  33   |     |        |   34   |       |       |         |   33  |         |    33    |     |     |         |      |      |     |        |            |           |        |           |         | 33  |  33 |        |     |   33   |        |     |   33   |   33   |           |              |           |
+<ret>            |       |     |        |        |       |       |         |       |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |   35   |        |     |        |        |           |              |           |
+<expr_opt>       |       | 37  |        |        |       |       |         |       |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |   36   |        |           |              |           |
+<while>          |       |     |        |        |       |       |         |       |         |    38    |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<if>             |       |     |        |        |       |       |         |   39  |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<body_branch>    |       | 40  |        |        |       |       |         |       |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |   41   |        |           |              |           |
+<else>           |  43   |     |        |   43   |       |       |   42    |   43  |         |    43    |     |     |         |      |      |     |        |            |           |        |           |         | 43  |  43 |        |     |   43   |        |     |   43   |   43   |           |              |           |
+<else_choose>    |       | 45  |        |        |       |       |         |   44  |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |   45   |        |           |              |           |
+<call>           |  46   |     |        |        |       |       |         |       |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<args>           |       |     |        |        |       |       |         |       |         |          |     |     |         |      |  48  |     |        |            |           |        |           |         |     |     |        |     |        |        |     |   47   |        |           |              |           |
+<args_add>       |       |     |        |        |       |       |         |       |         |          |     |  49 |         |      |  50  |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<for>            |       |     |        |        |       |       |         |       |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |   51   |           |              |           |
+<for_choose>     |  52   | 53  |        |        |       |       |         |       |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<for_inline>     |  54   |     |        |        |       |       |         |       |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<for_more>       |       | 55  |        |        |       |       |         |       |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<step>           |       | 59  |        |        |       |   59  |         |   59  |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |     58    |
+<range>          |       |     |        |        |       |       |         |       |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |    56     |      57      |           |
+<guards>         |       |     |        |        |       |   61  |         |   60  |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+<guard_eol>      |       |     |        |   63   |       |       |         |   62  |         |          |     |     |         |      |      |     |        |            |           |        |           |         |     |     |        |     |        |        |     |        |        |           |              |           |
+
+
+<statement>: 30/31 choose IDENT dependibg on next token (ASSIGN), LL(2)
+<else_choose>: when KW_IF is choden <if>
+to/until/by: are IDENT diferenc depend on name
