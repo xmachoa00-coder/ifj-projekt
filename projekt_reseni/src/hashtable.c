@@ -186,11 +186,17 @@ bool ht_insert(HashTable *table, const char *key, void *value) {
 
   /* resize the table when the load factor exceeds 0.75 */
   if (table->size > table->capacity - table->capacity / 4) {
-    ht_resize(table);
+    if (!ht_resize(table)) {
+      /* remove the just-inserted node on allocation failure so state stays consistent */
+      table->buckets[index] = new_node->next;
+      table->size--;
+      free(new_node->key);
+      free(new_node);
+      return false;
+    }
   }
 
   return true;
-}
 
 /* returns the value associated with a key */
 void *ht_find(const HashTable *table, const char *key) {
