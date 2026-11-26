@@ -5,12 +5,12 @@
  * Authors: Jeremy Šubrt(xsubrtj00)
  */
 
- #include "scanner.h"
- #include "ast.h"
+#include "ast.h"
+#include "scanner.h"
 
- #ifndef EXPRESSION_H
- #define EXPRESSION_H
+#ifndef EXPRESSION_H
+#define EXPRESSION_H
 
- AstNode *expression(Token *current); 
+AstNode *expression(Token *current);
 
- #endif
+#endif
