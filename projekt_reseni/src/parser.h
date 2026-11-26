@@ -5,7 +5,6 @@
  * Authors: Jeremy Šubrt(xsubrtj00)
  */
 
-
 #ifndef PARSER_H
 #define PARSER_H
 
