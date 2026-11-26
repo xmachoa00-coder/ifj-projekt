@@ -108,7 +108,7 @@ static void test_operators(void)
 
 static void test_numbers(void)
 {
-    FILE *file = make_input("0 1 12_345 .5 12.5 1e3 1.2e-3d\n");
+    FILE *file = make_input("0 1 12_345 12.5 1e3 1.2e-3d 42.0D\n");
     Token token;
 
     token = next_type(TOKEN_INT_LITERAL);
@@ -124,10 +124,6 @@ static void test_numbers(void)
     token_free(&token);
 
     token = next_type(TOKEN_DOUBLE_LITERAL);
-    assert(token.double_value > 0.499999 && token.double_value < 0.500001);
-    token_free(&token);
-
-    token = next_type(TOKEN_DOUBLE_LITERAL);
     assert(token.double_value > 12.499999 && token.double_value < 12.500001);
     token_free(&token);
 
@@ -137,6 +133,10 @@ static void test_numbers(void)
 
     token = next_type(TOKEN_DOUBLE_LITERAL);
     assert(token.double_value > 0.001199 && token.double_value < 0.001201);
+    token_free(&token);
+
+    token = next_type(TOKEN_DOUBLE_LITERAL);
+    assert(token.double_value > 41.999999 && token.double_value < 42.000001);
     token_free(&token);
 
     next_type(TOKEN_EOL);
@@ -182,10 +182,10 @@ static void test_comments(void)
 
 static void test_indentation(void)
 {
-    FILE *file = make_input("def f():\n    val x = 1\n    return x\n");
+    FILE *file = make_input("def f() =\n    val x = 1\n    return x\n");
     TokenType expected[] = {
         TOKEN_KW_DEF, TOKEN_IDENTIFIER, TOKEN_LPAREN, TOKEN_RPAREN,
-        TOKEN_COLON, TOKEN_EOL, TOKEN_INDENT, TOKEN_KW_VAL,
+        TOKEN_ASSIGN, TOKEN_EOL, TOKEN_INDENT, TOKEN_KW_VAL,
         TOKEN_IDENTIFIER, TOKEN_ASSIGN, TOKEN_INT_LITERAL, TOKEN_EOL,
         TOKEN_KW_RETURN, TOKEN_IDENTIFIER, TOKEN_EOL, TOKEN_DEDENT,
         TOKEN_EOF
@@ -338,19 +338,49 @@ static void expect_lex_error(const char *source)
     assert(WEXITSTATUS(status) == 20 + ERR_LEXICAL);
 }
 
+static void test_underscore_and_multiline_quotes(void)
+{
+    FILE *file = make_input("_ \"\"\"\"quoted\"\"\"\"\n");
+    Token token = next_type(TOKEN_UNDERSCORE);
+    token_free(&token);
+
+    expect_value(TOKEN_STRING_LITERAL, "\"quoted\"");
+    next_type(TOKEN_EOL);
+    expect_end();
+    fclose(file);
+}
+
+static void test_cleanup_with_peek(void)
+{
+    FILE *file = make_input("first_id second_id third_id\n");
+    Token peeked = scanner_peek(2);
+    assert(peeked.type == TOKEN_IDENTIFIER);
+    assert(strcmp(peeked.string_value, "third_id") == 0);
+
+    scanner_cleanup();
+    fclose(file);
+}
+
 static void test_invalid_inputs(void)
 {
     expect_lex_error("012\n");
     expect_lex_error("1_\n");
-    expect_lex_error("_\n");
+    expect_lex_error("5d\n");
+    expect_lex_error("12.5f\n");
     expect_lex_error("9223372036854775808\n");
     expect_lex_error("1e9999\n");
     expect_lex_error("1e+\n");
     expect_lex_error("\"unterminated\n");
     expect_lex_error("\"bad\\qescape\"\n");
+    expect_lex_error("\"raw\ttab\"\n");
     expect_lex_error("/* unterminated");
+    expect_lex_error("a /* multi\nline */ b\n");
+    expect_lex_error("/* multi\nline */ b\n");
     expect_lex_error("&\n");
+    expect_lex_error("|\n");
     expect_lex_error("@other\n");
+    expect_lex_error("a\n\tb\n");
+    expect_lex_error("f(\n\t1)\n");
     expect_lex_error("a\n    b\n  c\n");
 }
 
@@ -369,6 +399,8 @@ int main(void)
     test_eof_without_newline();
     test_blank_and_comment_lines();
     test_line_numbers();
+    test_underscore_and_multiline_quotes();
+    test_cleanup_with_peek();
     test_invalid_inputs();
 
     puts("All scanner tests passed.");
