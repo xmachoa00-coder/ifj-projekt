@@ -244,34 +244,22 @@ static Token scan_number(int c) {
   buffer_init(&buf);
   bool is_double = false;
 
+  if (c == '0') { /* a non-zero literal must not start with zero */
+    int n = next_char();
+    if (isdigit(n) || n == '_') {
+      error_exit(ERR_LEXICAL, line, "leading zero in number literal");
+    }
+    unget_char(n);
+  }
+  c = read_digits(&buf, c);
   if (c == '.') {
-    buffer_append(&buf, '0');
-    buffer_append(&buf, '.');
-    c = next_char();
-    if (!isdigit((unsigned char)c)) {
-      error_exit(ERR_LEXICAL, line,
-                 "decimal point must be followed by a digit");
-    }
-    c = read_digits(&buf, c);
-    is_double = true;
-  } else {
-    if (c == '0') { /* a non-zero literal must not start with zero */
-      int n = next_char();
-      if (isdigit(n) || n == '_') {
-        error_exit(ERR_LEXICAL, line, "leading zero in number literal");
-      }
-      unget_char(n);
-    }
-    c = read_digits(&buf, c);
-    if (c == '.') {
-      int n = next_char();
-      if (isdigit(n)) {
-        buffer_append(&buf, '.');
-        c = read_digits(&buf, n);
-        is_double = true;
-      } else {
-        unget_char(n); /* "1.toString": the dot is returned below as well */
-      }
+    int n = next_char();
+    if (isdigit(n)) {
+      buffer_append(&buf, '.');
+      c = read_digits(&buf, n);
+      is_double = true;
+    } else {
+      unget_char(n); /* "1.toString": the dot is returned below as well */
     }
   }
 
@@ -289,8 +277,8 @@ static Token scan_number(int c) {
     c = read_digits(&buf, c);
   }
 
-  if (is_double && (c == 'd' || c == 'D')) { /* optional suffix */
-    c = next_char();
+  if (isalpha((unsigned char)c) || c == '_') {
+    error_exit(ERR_LEXICAL, line, "invalid suffix in number literal");
   }
   unget_char(c);
 
