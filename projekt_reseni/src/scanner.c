@@ -649,15 +649,12 @@ static Token scan_token(void) {
         continue;
       }
       if (n == '*') {
-        if (skip_block_comment()) { /* acts as a line break */
+        if (skip_block_comment()) { /* acts as a line break, NOT a physical line start */
           if (paren_depth > 0) {
             nl_before_flag = true;
-          } else {
-            at_line_start = true;
-            if (!last_was_eol) {
-              token_line = line - 1;
-              return make_token(TOKEN_EOL);
-            }
+          } else if (!last_was_eol) {
+            token_line = line;
+            return make_token(TOKEN_EOL);
           }
         }
         continue;
