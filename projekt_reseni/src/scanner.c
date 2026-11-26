@@ -197,6 +197,19 @@ static bool skip_block_comment(void) {
   return had_newline;
 }
 
+/* ensures only horizontal whitespace appears after a multiline block comment */
+static void consume_trailing_ws_after_multiline_comment(void) {
+  int c = next_char();
+  while (c == ' ' || c == '\t' || c == '\r') {
+    c = next_char();
+  }
+  if (c != '\n' && c != EOF) {
+    error_exit(ERR_LEXICAL, line,
+               "unexpected token after multiline block comment");
+  }
+  unget_char(c);
+}
+
 /* scan identifier or keyword */
 static Token scan_identifier(int c) {
   Buffer buf;
@@ -277,6 +290,10 @@ static Token scan_number(int c) {
     c = read_digits(&buf, c);
   }
 
+  if (is_double && (c == 'd' || c == 'D')) {
+    c = next_char();
+  }
+
   if (isalpha((unsigned char)c) || c == '_') {
     error_exit(ERR_LEXICAL, line, "invalid suffix in number literal");
   }
@@ -315,7 +332,10 @@ static Token scan_string(void) {
         if (c == EOF) {
           error_exit(ERR_LEXICAL, line, "unterminated multi-line string");
         }
-                if (c == '"') {
+        if ((c < 32 && c != '\n' && c != '\r' && c != '\t') || c > 126) {
+          error_exit(ERR_LEXICAL, line, "invalid character in multi-line string");
+        }
+        if (c == '"') {
           int quotes = 1;
           while (quotes < 3) {
             int q = next_char();
@@ -351,6 +371,9 @@ static Token scan_string(void) {
       c = next_char();
       if (c == EOF || c == '\n') {
         error_exit(ERR_LEXICAL, line, "unterminated string literal");
+      }
+      if (c < 32 || c > 126) {
+        error_exit(ERR_LEXICAL, line, "invalid character in string literal");
       }
       if (c == '"') {
         break;
@@ -530,6 +553,7 @@ static bool handle_line_start(Token *out) {
         int n = next_char();
         if (n == '*') {
           if (skip_block_comment()) {
+            consume_trailing_ws_after_multiline_comment();
             col = 0;
             tab = false;
           }
@@ -621,6 +645,14 @@ static Token scan_token(void) {
     if (c == '\n') {
       if (paren_depth > 0) {
         nl_before_flag = true;
+        int next_c = next_char();
+        while (next_c == ' ' || next_c == '\r') {
+          next_c = next_char();
+        }
+        if (next_c == '\t') {
+          error_exit(ERR_LEXICAL, line, "tab in indentation");
+        }
+        unget_char(next_c);
         continue;
       }
       at_line_start = true;
@@ -651,12 +683,16 @@ static Token scan_token(void) {
         continue;
       }
       if (n == '*') {
-        if (skip_block_comment()) { /* acts as a line break, NOT a physical line start */
+        if (skip_block_comment()) {
+          consume_trailing_ws_after_multiline_comment();
           if (paren_depth > 0) {
             nl_before_flag = true;
-          } else if (!last_was_eol) {
-            token_line = line;
-            return make_token(TOKEN_EOL);
+          } else {
+            at_line_start = true;
+            if (!last_was_eol) {
+              token_line = line;
+              return make_token(TOKEN_EOL);
+            }
           }
         }
         continue;
