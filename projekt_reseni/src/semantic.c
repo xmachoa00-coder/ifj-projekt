@@ -704,6 +704,7 @@ static void analyze_function(AstNode *func) {
     if (sym->type == TYPE_UNKNOWN) {
       error_exit(ERR_TYPE, func->line_num, "Cannot infer return type");
     }
+    func->data.func_def.return_type = sym->type;
   }
 
   // return type given: the body must match it
