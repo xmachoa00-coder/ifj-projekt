@@ -157,6 +157,7 @@ static DataType block_result_type(AstNode *block) {
   case NODE_VAR_DEF:
   case NODE_ASSIGN:
   case NODE_WHILE:
+  case NODE_FOR:
   case NODE_RETURN:
     return TYPE_UNIT;
     // unknown node kind yields TYPE_UNKNOWN
@@ -422,6 +423,7 @@ static DataType check_if_branch(AstNode *branch, bool as_expr) {
   if (branch == NULL) {
     return TYPE_UNIT;
   }
+  // Multi-statement block branch in its own lexical scope
   if (branch->kind == NODE_BLOCK) {
     if (!symtable_push_scope(symtable)) {
       error_exit(ERR_INTERNAL, branch->line_num, "Memory allocation failed");
@@ -441,6 +443,7 @@ static DataType check_if_branch(AstNode *branch, bool as_expr) {
     }
     return block_result_type(branch);
   }
+  // Chained else-if branch inherits expression mode directly
   if (branch->kind == NODE_IF) {
     return check_if(branch, as_expr);
   }
