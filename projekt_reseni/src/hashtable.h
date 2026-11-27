@@ -27,7 +27,8 @@ HashTable *ht_create(size_t initial_capacity);
 void ht_destroy(HashTable **table, void (*free_value)(void *));
 
 /**
- * @brief Inserts a key-value pair; returns false if key exists or allocation fails.
+ * @brief Inserts a key-value pair; returns false if key exists or allocation
+ * fails.
  */
 bool ht_insert(HashTable *table, const char *key, void *value);
 

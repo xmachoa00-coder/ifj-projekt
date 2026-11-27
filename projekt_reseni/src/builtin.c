@@ -1,4 +1,4 @@
- /*
+/*
  * Project: IFJ26 compiler
  * File: builtin.c
  * Description: Builtin function

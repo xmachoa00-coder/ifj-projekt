@@ -13,12 +13,14 @@
 #include <stdlib.h> //for malloc, free
 #include <string.h> // for strlen, strcpy, strcmp
 
-#define QUEUE_SIZE 8    // size of token queue for scanner_peek
-#define MAX_INDENT 256  // maximum depth of indentation blocks
-#define PUSHBACK_SIZE 4 // maximum characters that can be returned to the input buffer
+#define QUEUE_SIZE 8   // size of token queue for scanner_peek
+#define MAX_INDENT 256 // maximum depth of indentation blocks
+#define PUSHBACK_SIZE                                                          \
+  4 // maximum characters that can be returned to the input buffer
 
 /**
- * @brief Dynamic character buffer for building identifiers, numbers, and strings.
+ * @brief Dynamic character buffer for building identifiers, numbers, and
+ * strings.
  */
 typedef struct {
   char *data;
@@ -164,7 +166,8 @@ static char *copy_string(const char *text) {
 }
 
 /**
- * @brief Checks if test maches a reserved keyword; otherwise returns TOKEN_IDENTIFIER.
+ * @brief Checks if test maches a reserved keyword; otherwise returns
+ * TOKEN_IDENTIFIER.
  */
 static TokenType lookup_keyword(const char *text) {
   for (size_t i = 0; i < sizeof(keywords) / sizeof(keywords[0]); i++) {
@@ -222,7 +225,8 @@ static bool skip_block_comment(void) {
 }
 
 /**
- * @brief Verifies that only whitespace appears after multiline block comment on the closing line.
+ * @brief Verifies that only whitespace appears after multiline block comment on
+ * the closing line.
  */
 static void consume_trailing_ws_after_multiline_comment(void) {
   int c = next_char();
@@ -282,7 +286,8 @@ static int read_digits(Buffer *b, int c) {
 }
 
 /**
- * @brief Scans integer or floating-point literal and validates its format and range.
+ * @brief Scans integer or floating-point literal and validates its format and
+ * range.
  */
 static Token scan_number(int c) {
   Buffer buf;
@@ -304,7 +309,7 @@ static Token scan_number(int c) {
       c = read_digits(&buf, n);
       is_double = true;
     } else {
-      unget_char(n); 
+      unget_char(n);
     }
   }
 
@@ -352,7 +357,8 @@ static Token scan_number(int c) {
 }
 
 /**
- * @brief Scan a single-line ("...") or raw multi-line ("""...""") string literal.
+ * @brief Scan a single-line ("...") or raw multi-line ("""...""") string
+ * literal.
  */
 static Token scan_string(void) {
   Buffer buf;
@@ -368,7 +374,8 @@ static Token scan_string(void) {
           error_exit(ERR_LEXICAL, line, "unterminated multi-line string");
         }
         if ((c < 32 && c != '\n' && c != '\r' && c != '\t') || c > 126) {
-          error_exit(ERR_LEXICAL, line, "invalid character in multi-line string");
+          error_exit(ERR_LEXICAL, line,
+                     "invalid character in multi-line string");
         }
         if (c == '"') {
           int quotes = 1;
@@ -661,7 +668,8 @@ static bool handle_line_start(Token *out) {
 /* ---------- main automaton ---------- */
 
 /**
- * @brief Scans and returns the next raw token directly from input without using the queue.
+ * @brief Scans and returns the next raw token directly from input without using
+ * the queue.
  */
 static Token scan_token(void) {
   if (pending_dedents > 0) {

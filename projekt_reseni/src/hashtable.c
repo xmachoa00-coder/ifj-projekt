@@ -13,11 +13,7 @@
 /**
 - @brief State of a slot in the hash table.
  */
-typedef enum {
-  SLOT_EMPTY,
-  SLOT_OCCUPIED,
-  SLOT_DELETED
-} SlotState;
+typedef enum { SLOT_EMPTY, SLOT_OCCUPIED, SLOT_DELETED } SlotState;
 
 /**
 - @brief Single entry in the hash table array.
@@ -188,7 +184,8 @@ bool ht_insert(HashTable *table, const char *key, void *value) {
         first_deleted = current;
       }
     } else {
-      size_t target = (first_deleted != table->capacity) ? first_deleted : current;
+      size_t target =
+          (first_deleted != table->capacity) ? first_deleted : current;
       char *key_copy = copy_string(key);
 
       if (key_copy == NULL) {

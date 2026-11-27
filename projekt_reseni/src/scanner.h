@@ -12,7 +12,7 @@
 #include <stdio.h>
 
 /**
- * @brief Lexical token types 
+ * @brief Lexical token types
  */
 typedef enum {
   TOKEN_EOF, // end of file
