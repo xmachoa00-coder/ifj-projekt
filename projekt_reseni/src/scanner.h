@@ -1,7 +1,7 @@
 /*
  * Project: IFJ26 compiler
  * File: scanner.h
- * Description: lexical analyzer
+ * Description: lexical analyzer interface and token definitions
  * Authors: Petra Továrková (xtovarp00)
  */
 
@@ -11,7 +11,9 @@
 #include <stdbool.h>
 #include <stdio.h>
 
-/* Token types */
+/**
+ * @brief Lexical token types 
+ */
 typedef enum {
   TOKEN_EOF, // end of file
   TOKEN_EOL, // end of line, there is no semicolon
@@ -59,10 +61,6 @@ typedef enum {
   TOKEN_KW_STRING,
   TOKEN_KW_UNIT,
 
-  // VALMEM
-
-  // FUNEXP
-
   // LAMBDAS
   TOKEN_ARROW, // =>
 
@@ -92,7 +90,9 @@ typedef enum {
   TOKEN_KW_TYPE,
 } TokenType;
 
-/* token returned by scanner */
+/**
+ * @brief Token returned by scanner.
+ */
 typedef struct {
   TokenType type;
   int line;       // line number for error messages
@@ -102,17 +102,29 @@ typedef struct {
   char *string_value;
 } Token;
 
-/* set the input stream and resets the scanner state */
+/**
+ * @brief Sets the input stream and resets the internal scanner state.
+ */
 void scanner_init(FILE *input);
 
-/* returns the next token */
-/* lexical error exits with code 1 */
+/**
+ * @brief Consumes and returns the next token; exits with ERR_LEXICAL on error.
+ */
 Token get_next_token(void);
 
-/* look ahead at a token, 0 means the next token */
+/**
+ * @brief Looks ahead at the upcoming token without consuming it (0 = next).
+ */
 Token scanner_peek(int n);
 
-/* free memory owned by token */
+/**
+ * @brief Frees dynamically allocated string memory owned by token.
+ */
 void token_free(Token *token);
+
+/**
+ * @brief Frees any remaining buffered tokens in the lookahead queue.
+ */
+void scanner_cleanup(void);
 
 #endif
