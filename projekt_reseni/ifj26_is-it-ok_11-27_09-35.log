@@ -1,9 +1,10 @@
-OK: Velikost archivu: 358342 B
+OK: Velikost archivu: 240764 B
 OK: Archiv lze rozbalit
 OK: Nalezeno: Makefile
 OK: Nalezeno: dokumentace.pdf
 OK: Nalezeno: rozdeleni
 OK: Nalezeno: rozsireni
+time="2026-11-27T09:35:30+01:00" level=warning msg="\"/\" is not a shared mount, this could cause issues or missing mounts with rootless containers"
 host:
   arch: amd64
   buildahVersion: 1.43.5
@@ -18,9 +19,9 @@ host:
     path: /usr/bin/conmon
     version: 'conmon version 2.2.1, commit: '
   cpuUtilization:
-    idlePercent: 99.71
-    systemPercent: 0.24
-    userPercent: 0.05
+    idlePercent: 98.51
+    systemPercent: 1.11
+    userPercent: 0.37
   cpus: 8
   databaseBackend: sqlite
   distribution:
@@ -61,8 +62,8 @@ host:
   kernel: 6.6.87.2-microsoft-standard-WSL2
   linkmode: dynamic
   logDriver: journald
-  memFree: 7580049408
-  memTotal: 8229445632
+  memFree: 7426314240
+  memTotal: 8229449728
   networkBackend: netavark
   networkBackendInfo:
     backend: netavark
@@ -113,7 +114,7 @@ host:
     version: ""
   swapFree: 2147483648
   swapTotal: 2147483648
-  uptime: 12h 11m 50.00s (Approximately 0.50 days)
+  uptime: 0h 3m 7.00s
   variant: ""
 plugins:
   authorization: null
@@ -144,7 +145,7 @@ store:
   graphOptions: {}
   graphRoot: /home/aaa/.local/share/containers/storage
   graphRootAllocated: 1081101176832
-  graphRootUsed: 7393378304
+  graphRootUsed: 7411400704
   graphStatus:
     Backing Filesystem: extfs
     Native Overlay Diff: "true"
@@ -183,4 +184,4 @@ version:
 Error: COPY --from=gcc:15.3.0-trixie@sha256:ead103e6d03b69232962d467f3520c3f70b6718c69ff71efcc08efe9011fadb6: no stage or image found with that name
 ERROR: Projekt není možné přeložit! (Vyzkoušejte na Merlinovi - pokud to tam půjde, reportujte na iondryas@fit.vut.cz.)
 Došlo k 1 chybě!
-Error: ifj26-check:rcJRv6hf: image not known
+Error: ifj26-check:N4P9KE56: image not known
