@@ -423,7 +423,22 @@ static DataType check_if_branch(AstNode *branch, bool as_expr) {
     return TYPE_UNIT;
   }
   if (branch->kind == NODE_BLOCK) {
-    check_scoped_block(branch);
+    if (!symtable_push_scope(symtable)) {
+      error_exit(ERR_INTERNAL, branch->line_num, "Memory allocation failed");
+    }
+    AstNode *last = last_stmt(branch);
+    for (AstNode *stmt = branch->data.block.first; stmt != NULL;
+         stmt = stmt->next) {
+      if (as_expr && stmt == last && stmt->kind == NODE_IF &&
+          stmt->data.if_stmt.else_body != NULL) {
+        check_if(stmt, true);
+      } else {
+        check_statement(stmt);
+      }
+    }
+    if (!symtable_pop_scope(symtable)) {
+      error_exit(ERR_INTERNAL, branch->line_num, "Memory allocation failed");
+    }
     return block_result_type(branch);
   }
   if (branch->kind == NODE_IF) {
