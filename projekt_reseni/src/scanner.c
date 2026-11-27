@@ -14,15 +14,21 @@
 #include <string.h> // for strlen, strcpy, strcmp
 
 #define QUEUE_SIZE 8    // size of token queue for scanner_peek
-#define MAX_INDENT 256  // maximum depth of blocks
-#define PUSHBACK_SIZE 4 // characters that can be returned to the input
+#define MAX_INDENT 256  // maximum depth of indentation blocks
+#define PUSHBACK_SIZE 4 // maximum characters that can be returned to the input buffer
 
+/**
+ * @brief Dynamic character buffer for building identifiers, numbers, and strings.
+ */
 typedef struct {
   char *data;
   size_t length;
   size_t capacity;
 } Buffer;
 
+/**
+ * @brief Mapping between a reserved keyword string and its TokenType.
+ */
 typedef struct {
   const char *word;
   TokenType type;
@@ -63,7 +69,9 @@ static int paren_depth;
 static Token queue[QUEUE_SIZE];
 static int queue_count;
 
-/* returns next character from input or EOF */
+/**
+ * @brief Reads the next character from pushback buffer or input stream.
+ */
 static int next_char(void) {
   int c;
   if (pushback_count > 0) {
@@ -83,7 +91,9 @@ static int next_char(void) {
   return c;
 }
 
-/* return character to input stream */
+/**
+ * @brief Pushes a character back into the input buffer and adjusts line countt.
+ */
 static void unget_char(int c) {
   if (c == EOF) {
     return;
@@ -98,7 +108,9 @@ static void unget_char(int c) {
   pushback_count++;
 }
 
-/* initializes dynamic character buffer */
+/**
+ * @brief Initializes a dynamic character buffer.
+ */
 static void buffer_init(Buffer *b) {
   b->capacity = 16;
   b->length = 0;
@@ -109,7 +121,9 @@ static void buffer_init(Buffer *b) {
   b->data[0] = '\0';
 }
 
-/* appends character to dynamic buffer */
+/**
+ * @brief Appends a character to a dynamic buffer, resize it if needed.
+ */
 static void buffer_append(Buffer *b, char c) {
   if (b->length + 1 >= b->capacity) {
     size_t new_capacity = b->capacity * 2;
@@ -127,7 +141,9 @@ static void buffer_append(Buffer *b, char c) {
   b->data[b->length] = '\0';
 }
 
-/* release the buffer */
+/**
+ * @brief Releases memory held by a dynamic buffer.
+ */
 static void buffer_free(Buffer *b) {
   free(b->data);
   b->data = NULL;
@@ -135,7 +151,9 @@ static void buffer_free(Buffer *b) {
   b->capacity = 0;
 }
 
-/*creat copy to the string */
+/**
+ * @brief Allocates and returns a duplicate of  string.
+ */
 static char *copy_string(const char *text) {
   size_t length = strlen(text);
   char *copy = malloc(length + 1);
@@ -146,7 +164,9 @@ static char *copy_string(const char *text) {
   return copy;
 }
 
-/*find out if a string is keyword */
+/**
+ * @brief Checks if test maches a reserved keyword; otherwise returns TOKEN_IDENTIFIER.
+ */
 static TokenType lookup_keyword(const char *text) {
   for (size_t i = 0; i < sizeof(keywords) / sizeof(keywords[0]); i++) {
     if (strcmp(text, keywords[i].word) == 0) {
@@ -156,7 +176,9 @@ static TokenType lookup_keyword(const char *text) {
   return TOKEN_IDENTIFIER;
 }
 
-/*create token with type and line number */
+/**
+ * @brief create a token with type and current line number.
+ */
 static Token make_token(TokenType type) {
   Token token = {0};
   token.type = type;
@@ -168,6 +190,9 @@ static Token make_token(TokenType type) {
   return token;
 }
 
+/**
+ * @brief Skips block comment and reports if it spanned lines.
+ */
 static bool skip_block_comment(void) {
   int depth = 1;
   bool had_newline = false;
@@ -197,7 +222,9 @@ static bool skip_block_comment(void) {
   return had_newline;
 }
 
-/* ensures only horizontal whitespace appears after a multiline block comment */
+/**
+ * @brief Verifies that only whitespace appears after multiline block comment on the closing line.
+ */
 static void consume_trailing_ws_after_multiline_comment(void) {
   int c = next_char();
   while (c == ' ' || c == '\t' || c == '\r') {
@@ -210,7 +237,9 @@ static void consume_trailing_ws_after_multiline_comment(void) {
   unget_char(c);
 }
 
-/* scan identifier or keyword */
+/**
+ * @brief Scans an identifier, keyword or underscore token.
+ */
 static Token scan_identifier(int c) {
   Buffer buf;
   buffer_init(&buf);
@@ -234,7 +263,9 @@ static Token scan_identifier(int c) {
   return token;
 }
 
-/* reads digits, '_' is allowed between digits only. */
+/**
+ * @brief Reads digits,  '_' is allowed between digits only.
+ */
 static int read_digits(Buffer *b, int c) {
   for (;;) {
     if (isdigit(c)) {
@@ -251,7 +282,9 @@ static int read_digits(Buffer *b, int c) {
   }
 }
 
-/* scans numeric literal and validates format */
+/**
+ * @brief Scans integer or floating-point literal and validates its format and range.
+ */
 static Token scan_number(int c) {
   Buffer buf;
   buffer_init(&buf);
@@ -272,11 +305,11 @@ static Token scan_number(int c) {
       c = read_digits(&buf, n);
       is_double = true;
     } else {
-      unget_char(n); /* "1.toString": the dot is returned below as well */
+      unget_char(n); 
     }
   }
 
-  if (c == 'e' || c == 'E') { /* exponent */
+  if (c == 'e' || c == 'E') { /* exponent part*/
     is_double = true;
     buffer_append(&buf, 'e');
     c = next_char();
@@ -319,6 +352,9 @@ static Token scan_number(int c) {
   return token;
 }
 
+/**
+ * @brief Scan a single-line ("...") or raw multi-line ("""...""") string literal.
+ */
 static Token scan_string(void) {
   Buffer buf;
   buffer_init(&buf);
@@ -411,6 +447,9 @@ static Token scan_string(void) {
   return token;
 }
 
+/**
+ * @brief Scans single-character or multi-character operators,.. and @main.
+ */
 static Token scan_operator(int c) {
   TokenType type;
   int n;
@@ -533,7 +572,9 @@ static Token scan_operator(int c) {
   return make_token(type);
 }
 
-/* */
+/**
+ * @brief Handles indentation at line start (returns INDENT/DEDENT).
+ */
 static bool handle_line_start(Token *out) {
   for (;;) { /* one iteration = one physical line */
     int col = 0;
@@ -620,7 +661,9 @@ static bool handle_line_start(Token *out) {
 
 /* ---------- main automaton ---------- */
 
-/* reads one token directly from the input, does not touch the queue. */
+/**
+ * @brief Scans and returns the next raw token directly from input without using the queue.
+ */
 static Token scan_token(void) {
   if (pending_dedents > 0) {
     pending_dedents--;
@@ -716,7 +759,9 @@ static Token scan_token(void) {
   }
 }
 
-/* initialize or reset the scanner */
+/**
+ * @brief Initializes or resets the scanner state for a new input stream.
+ */
 void scanner_init(FILE *in) {
   if (in == NULL) {
     error_exit(ERR_INTERNAL, 1, "input stream is NULL");
@@ -740,6 +785,9 @@ void scanner_init(FILE *in) {
   last_was_eol = true;
 }
 
+/**
+ * @brief Looks ahead at next token without removing it from the queue.
+ */
 Token scanner_peek(int n) {
   if (n < 0 || n >= QUEUE_SIZE) {
     error_exit(ERR_INTERNAL, line, "peek out of range");
@@ -751,7 +799,9 @@ Token scanner_peek(int n) {
   return queue[n];
 }
 
-/* return the next token from the queue */
+/**
+ * @brief Pops the next token from the queue.
+ */
 Token get_next_token(void) {
   Token token = scanner_peek(0);
   for (int i = 1; i < queue_count; i++) {
@@ -761,6 +811,9 @@ Token get_next_token(void) {
   return token;
 }
 
+/**
+ * @brief Frees the dynamic string in a token.
+ */
 void token_free(Token *token) {
   if (token != NULL) {
     free(token->string_value);
@@ -768,6 +821,9 @@ void token_free(Token *token) {
   }
 }
 
+/**
+ * @brief Clears and frees the token queue.
+ */
 void scanner_cleanup(void) {
   for (int i = 0; i < queue_count; i++) {
     token_free(&queue[i]);
