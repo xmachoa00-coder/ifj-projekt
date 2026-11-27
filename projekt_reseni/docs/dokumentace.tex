@@ -1,0 +1,407 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[czech]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{graphicx}
+
+
+\let\oldunderscore\_
+\renewcommand{\_}{\oldunderscore\discretionary{}{}{}}
+\usetikzlibrary{positioning, arrows.meta, babel}
+
+
+\begin{document}
+\thispagestyle{empty} 
+
+\vspace*{\fill}
+\begin{center}
+  {\Huge \textbf{Dokumentace k projektu IFJ26}} \\[0.5cm]
+  {\Large Implementace překladače jazyka IFJ26}
+\end{center}
+\vfill
+
+\noindent
+\textbf{Řešitelé:}
+\begin{itemize}
+  \item \textbf{Adéla Machová (\texttt{xmachoa00}, ID: 282808) -- vedoucí týmu, podíl 25\,\%}
+  \item Petra Továrková (\texttt{xtovarp00}, ID: 281843) -- podíl 25\,\%
+  \item Jeremy Šubrt (\texttt{xsubrtj00}, ID: 281781) -- podíl 25\,\%
+  \item Marie Patermannová (\texttt{xpaterm00}, ID: 280423) -- podíl 25\,\%
+\end{itemize}
+
+\noindent
+\textbf{Zvolená varianta:} TRP-izp (tabulka s rozptýlenými položkami) \\
+\textbf{Implementovaná rozšíření:} \texttt{BOOLTHEN}, \texttt{FUNEXP}, \texttt{CONTROL}\\
+\textbf{Git repozitář:} \url{https://github.com/xmachoa00-coder/ifj-projekt}
+\newpage
+
+\tableofcontents
+\newpage
+
+\section{Rozdělení práce a týmová spolupráce}
+\subsection{Rozdělení práce v týmu}Práce na projektu byla rozdělena mezi členy týmu podle jednotlivých fází překladače:
+\begin{itemize}
+  \item \textbf{Petra Továrková (\texttt{xtovarp00}, 25\,\%):} Lexikální analyzátor (\texttt{scanner}), Návrh a implementace tabulky s rozptýlenými položkami (\texttt{hashtable})
+  \item \textbf{Jeremy Šubrt (\texttt{xsubrtj00}, 25\,\%):} Syntaktická analýza (\texttt{parser}), precedenční syntaktická analýza výrazů (\texttt{expression}) a tvorba abstraktního syntaktického stromu (\texttt{ast}).
+  \item \textbf{Adéla Machová(\texttt{xmachoa00}, 25\,\%):} Tabulka symbolů (\texttt{symtable}), sémantická analýza a typové kontroly (\texttt{semantic}), správa chybových stavů (\texttt{error}).
+  \item \textbf{Marie Patermannová  (\texttt{xpaterm00}, 25\,\%):} Generování cílového kódu (\texttt{generator}), implementace vestavěných funkcí (\texttt{builtin}).
+\end{itemize}
+\subsection{Vývojový proces, testování a styl kódu}
+\begin{itemize}
+  \item \textbf{Spolupráce a správa verzí:} Týmová komunikace a koordinace probíhaly ve společné skupině na platformě Discord. Vývoj jednotlivých částí překladače probíhal v oddělených vývojových větvích a začlenění změn do hlavní větve vyžadovalo otevření Pull Requestu s povinným \textit{code review} od alespoň jednoho dalšího člena týmu.
+  \item \textbf{Testování:} Každý člen týmu ověřoval funkčnost svých modulů vlastními dílčími testy. Následně probíhalo integrační testování celého překladače pomocí sady krátkých testovacích programů v jazyce Scal.
+ \item \textbf{Styl formátování kódu:} Jednotnou úpravu zdrojových souborů v jazyce C zajišťovala konfigurace nástroje \texttt{clang-format} (styl LLVM) připravená v rámci sestavovacího systému \texttt{Makefile}.
+\end{itemize}
+\newpage
+\section{Celková struktura překladače}
+
+% Blokové schéma 
+Překladač je rozdělen do samostatných modulů řízených z \texttt{main}; jejich vzájemné datové toky znázorňuje obrázek~\ref{fig:schema}.
+
+%tady je blokove schema nakreslene
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    scale=0.68, every node/.style={scale=0.68},
+    box/.style={rectangle, draw=black, thick, rounded corners=3pt, fill=blue!6, text width=2.6cm, minimum height=1.1cm, align=center, font=\small},
+    sup/.style={rectangle, draw=black, thick, rounded corners=3pt, fill=gray!10, text width=2.6cm, minimum height=1.0cm, align=center, font=\small},
+    io/.style={rectangle, draw=black, dashed, rounded corners=3pt, text width=2.0cm, minimum height=0.9cm, align=center, font=\small\itshape},
+    arr/.style={-{Stealth[length=2.5mm]}, thick},
+    biarr/.style={{Stealth[length=2.5mm]}-{Stealth[length=2.5mm]}, thick}
+]
+
+\node[io] (stdin) {Vstupní kód\\(\texttt{stdin})};
+\node[box, right=1.0cm of stdin] (scanner) {\textbf{Lexikální analýza}\\(\texttt{scanner})};
+\node[box, right=1.4cm of scanner] (parser) {\textbf{Syntaktická analýza}\\(\texttt{parser}, \texttt{expression})};
+\node[box, right=1.5cm of parser] (semantic) {\textbf{Sémantická analýza}\\(\texttt{semantic})};
+\node[box, right=1.4cm of semantic] (generator) {\textbf{Generátor kódu}\\(\texttt{generator})};
+\node[io, right=1.0cm of generator] (stdout) {Cílový kód\\(\texttt{stdout})};
+
+\node[sup, above=1.3cm of parser] (ast) {\textbf{Abstraktní strom}\\(\texttt{ast})};
+\node[sup, above=1.3cm of semantic] (symtable) {\textbf{Tabulka symbolů}\\(\texttt{symtable}, \texttt{hashtable})};
+
+\node[sup, below=1.3cm of semantic] (error) {\textbf{Správa chyb a zdrojů}\\(\texttt{error}, \texttt{cleanup})};
+\node[sup, below=1.3cm of generator] (builtin) {\textbf{Vestavěné funkce}\\(\texttt{builtin})};
+
+\draw[arr] (stdin) -- (scanner);
+\draw[arr] (scanner) -- node[above, font=\scriptsize] {tokeny} (parser);
+\draw[arr] (parser) -- node[above, font=\scriptsize] {AST} (semantic);
+\draw[arr] (semantic) -- node[above, font=\scriptsize, align=center] {ověřený\\AST} (generator);
+\draw[arr] (generator) -- (stdout);
+
+
+\draw[arr] (parser) -- node[left, font=\scriptsize] {tvorba} (ast);
+\draw[arr] (ast.south east) -- node[above right, font=\scriptsize] {průchod} (semantic.north west);
+\draw[biarr] (semantic) -- node[right, font=\scriptsize, align=left] {dotazy /\\zápis} (symtable);
+\draw[arr] (symtable.south east) -- node[above right, font=\scriptsize, align=center] {info o\\symbolech} (generator.north west);
+
+\draw[arr] (builtin) -- node[right, font=\scriptsize, align=left] {vestavěné\\operace} (generator);
+\draw[arr, dashed] (scanner.south) -- ++(0,-1.8) -- (error.west);
+\draw[arr, dashed] (parser.south) -- ++(0,-1.5) -- ([yshift=2mm]error.west);
+\draw[arr, dashed] (semantic.south) -- node[right, font=\scriptsize] {chyby} (error.north);
+
+\end{tikzpicture}
+
+\caption{Blokové schéma architektury překladače a datových toků mezi moduly}
+\label{fig:schema}
+\end{figure}\section{Popis jednotlivých částí překladače}
+
+\subsection{Lexikální analýza}
+Lexikální analyzátor převádí vstupní zdrojový kód na posloupnost tokenů. Rozpoznává klíčová slova, identifikátory, číselné a řetězcové literály, operátory a další symboly jazyka. Kontroluje také správný formát čísel a řetězců, včetně povolených escape sekvencí.
+
+Zpracovává jednořádkové i vnořené blokové komentáře. Pomocí zásobníku sleduje úroveň odsazení zdrojového kódu. Jednotlivé úrovně odsazení ukládá do zásobníku a podle změn vytváří tokeny \texttt{INDENT} a \texttt{DEDENT}. Konce řádků uvnitř závorek ignoruje.
+
+
+
+Pro ukládání hodnot tokenů využívá dynamický řetězec, který umožňuje postupné rozšiřování podle délky zpracovávaného textu. Následující tokeny lze načíst s předstihem pomocí funkce \texttt{scanner\_peek()}, která umožňuje nahlížení až na osm tokenů dopředu. Scanner je implementován v souborech \texttt{scanner.c} a \texttt{scanner.h}.
+\subsection{Konecny Automat }
+Pro zachování čitelnosti všech stavů a přechodových podmínek je diagram konečného automatu rozdělen do dvou částí.
+% Diagram  DKA
+\begin{figure}
+    \centering
+    \includegraphics[width=0.89\linewidth]{DKA_scannec.png}
+    \caption{Deterministický konečný automat}
+    \label{fig:placeholder}
+\end{figure}
+\newpage
+
+\subsection{Syntaktická analýza a reprezentace programu}
+\begin{itemize}
+  \item \texttt{parser.c/.h} -- syntaktická analýza psaná rekurzivním sestupem, vstupem jsou tokeny od lexeru a výstupem je AST.
+  \item \texttt{expression.c/.h} -- precedenční analýza výrazů, využívá zásobník a precedenční tabulku, výsledkem je podstrom AST.
+  \item \texttt{ast.c/.h} -- definice uzlů stromu (\texttt{AstNode}, druhy uzlů, datové typy, operátory), vytváření uzlů pomocí \texttt{ast\_new\_node()} a uvolňování stromu pomocí \texttt{ast\_free\_all()}.
+\end{itemize}
+
+\subsection{Rekurzivní sestup}
+
+Každý neterminál má svou funkci, např.~\texttt{<for>} $\rightarrow$ \texttt{parse\_for()}, \texttt{<statement>} $\rightarrow$ \texttt{statement()}  a funkce se navzájem volají.
+Parser se rozhoduje podle aktuálního tokenu \texttt{currentT}. Pomocí funkce \texttt{expect()} se rozhodne, jestli přišel očekávaný token a načte další, a když ne, tak skončí chybou 2.
+Když přijde \texttt{TOKEN\_IDENTIFIER}, tak se pomocí \texttt{scanner\_peek(0)} dívá dopředu a rozhoduje se na základě \texttt{TOKEN\_ASSIGN}, jestli je to výraz, nebo přiřazení do proměnné.
+Když se objeví výraz, tak se volá funkce \texttt{expression()} (precedenční analýza). Ta potom vrátí hotový podstrom AST.
+Každá funkce v parseru vrací uzel AST a \texttt{parse()} vrací kořen \texttt{NODE\_PROGRAM}, který dostane sémantická analýza.
+\newpage
+\subsection{LL gramatika}
+
+{\small
+\begin{verbatim}
+1. <program>           -> <prolog> <function_list> EOF
+2. <prolog>            -> IMPORT IDENT DOT MUL EOL
+3. <function_list>     -> <function> <function_list>
+4.                     -> eps
+5. <function>          -> <main_opt> DEF IDENT LRBR <in_barcket> RRBR <ret_type_opt> ASSIGN <body>
+6. <data_type>         -> DT_INT
+7.                     -> DT_DOUBLE
+8.                     -> DT_STRING
+9.                     -> DT_BOOLEAN   
+10.                    -> DT_UNIT
+11. <in_barcket>       -> <list>
+12. <main_opt>         -> AT_MAIN <eol_opt>
+13.                    -> eps
+14. <eol_opt>          -> EOL
+15.                    -> eps
+16. <ret_type_opt>     ->COLON <data_type>
+17.                    -> eps               
+18. <list>             -> IDENT COLON <data_type> <list_add>
+19.                    ->eps
+20. <list_add>         -> COM IDENT COLON <data_type> <list_add>
+21.                    -> eps
+22. <body>             -> <expr> EOL
+23.                    -> EOL INDENT <statement_list> DEDENT
+24. <statement_list>   -> <statement> <statement_add>
+25. <statement>        -> VAL IDENT <ret_type_opt> ASSIGN <expr> EOL
+26.                    -> VAR IDENT <ret_type_opt> ASSIGN <expr> EOL
+27.                    -> <ret> 
+28.                    -> <while>
+29.                    -> <if>
+30.                    -> IDENT ASSIGN <expr> EOL
+31.                    -> <expr> EOL   // oba můžou začít s IDENT
+32.                    -> <for>
+33. <statement_add>    -> <statement> <statement_add>
+34.                    -> eps
+35. <ret>              -> RETURN <expr_opt> EOL
+36. <expr_opt>         -> <expr>
+37.                    -> eps
+38. <while>            -> KW_WHILE <expr> KW_DO EOL INDENT <statement_list> DEDENT
+39. <if>               -> KW_IF <expr> KW_THEN <body_branch> <else>
+40. <body_branch>      -> EOL INDENT <statement_list> DEDENT
+41.                    -> <expr> 
+42. <else>             -> KW_ELSE <else_choose>
+43.                    -> eps
+44. <else_choose>      -> <if>
+45.                    -> <body_branch>
+46. <call>             -> IDENT LRBR <args> RRBR    // <call> používá precedenční analýza
+47. <args>             -> <expr> <args_add>
+48.                    -> eps
+49. <args_add>         -> COM <expr> <args_add>
+50.                    -> eps
+51. <for>              -> KW_FOR <for_choose>
+52. <for_choose>       -> <for_inline> 
+53.                    -> <for_more>                      
+54. <for_inline>       -> IDENT LARROW <expr> <range> <guards> KW_DO <body>
+55. <for_more>         -> EOL INDENT IDENT LARROW <expr> <range> EOL <guard_eol> DEDENT KW_DO <body>
+56. <range>            -> IDENT(to) <expr> <step>
+57.                    -> IDENT(until) <expr> 
+58. <step>             -> IDENT(by) <expr>
+59.                    -> eps
+60. <guards>           -> KW_IF <expr> <guards>
+61.                    -> eps
+62. <guard_eol>        -> KW_IF <expr> EOL <guard_eol>
+63.                    -> eps
+\end{verbatim}
+}
+\begin{itemize}
+    \item Všude, kde je na konci příkazu \texttt{EOL}, může být i \texttt{;}, to zpracovává \texttt{end\_of\_statement()}.
+    \item Lexer po \texttt{DEDENT} neposílá \texttt{EOL}, parser to pozná přes \texttt{last\_dedent}.
+    \item Koncová čárka před \texttt{)} je povolená jen tehdy, když je \texttt{)} na novém řádku (\texttt{nl\_before}).
+    \item U příkazu \texttt{if} je za jednořádkovou větví \texttt{EOL}, za blokem není.
+\end{itemize}
+
+
+\subsection{LL tabulka}
+\setlength{\tabcolsep}{2.2pt} % zmenší vodorovné mezery v buňkách
+\renewcommand{\arraystretch}{1.1} % mírně upraví výšku řádků
+
+\noindent
+\resizebox{\linewidth}{!}{% automaticky přizpůsobí tabulku přesně na šířku stránky
+\begin{tabular}{|l|*{34}{c|}} 
+\hline
+  & \rotatebox{90}{IDENT } & \rotatebox{90}{EOL } & \rotatebox{90}{INDENT } & \rotatebox{90}{DEDENT } & \rotatebox{90}{COLON } & \rotatebox{90}{KW\_DO } & \rotatebox{90}{KW\_ELSE } & \rotatebox{90}{KW\_IF } & \rotatebox{90}{KW\_THEN } & \rotatebox{90}{KW\_WHILE } & \rotatebox{90}{DOT } & \rotatebox{90}{COM } & \rotatebox{90}{AT\_MAIN } & \rotatebox{90}{LRBR } & \rotatebox{90}{RRBR } & \rotatebox{90}{EOF } & \rotatebox{90}{IMPORT } & \rotatebox{90}{DT\_BOOLEAN } & \rotatebox{90}{DT\_DOUBLE } & \rotatebox{90}{DT\_INT } & \rotatebox{90}{DT\_STRING } & \rotatebox{90}{DT\_UNIT } & \rotatebox{90}{VAL } & \rotatebox{90}{VAR } & \rotatebox{90}{ASSIGN } & \rotatebox{90}{DEF } & \rotatebox{90}{RETURN } & \rotatebox{90}{LARROW } & \rotatebox{90}{MUL } & \rotatebox{90}{$\langle$expr$\rangle$ } & \rotatebox{90}{KW\_FOR } & \rotatebox{90}{IDENT(to) } & \rotatebox{90}{IDENT(until) } & \rotatebox{90}{IDENT(by) } \\
+\hline
+$\langle$program$\rangle$        &       &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &   1    &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$prolog$\rangle$         &       &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &   2    &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$function\_list$\rangle$  &       &     &        &        &       &       &         &       &         &          &     &     &    3    &      &      &  4  &        &            &           &        &           &         &     &     &        &  3  &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$function$\rangle$       &       &     &        &        &       &       &         &       &         &          &     &     &    5    &      &      &     &        &            &           &        &           &         &     &     &        &  5  &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$data\_type$\rangle$      &       &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &     9      &     7     &    6   &     8     &    10   &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$in\_barcket$\rangle$     &  11   &     &        &        &       &       &         &       &         &          &     &     &         &      &  11  &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$main\_opt$\rangle$       &       &     &        &        &       &       &         &       &         &          &     &     &    12   &      &      &     &        &            &           &        &           &         &     &     &        &  13 &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$eol\_opt$\rangle$        &       & 14  &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &  15 &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$ret\_type\_opt$\rangle$   &       &     &        &        &   16  &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &   17   &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$list$\rangle$           &  18   &     &        &        &       &       &         &       &         &          &     &     &         &      &  19  &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$list\_add$\rangle$       &       &     &        &        &       &       &         &       &         &          &     &  20 &         &      &  21  &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$body$\rangle$           &       & 23  &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &   22   &        &           &              &           \\
+\hline
+$\langle$statement\_list$\rangle$ &  24   &     &        &        &       &       &         &   24  &         &    24    &     &     &         &      &      &     &        &            &           &        &           &         & 24  &  24 &        &     &   24   &        &     &   24   &   24   &           &              &           \\
+\hline
+$\langle$statement$\rangle$      &  30   &     &        &        &       &       &         &   29  &         &    28    &     &     &         &      &      &     &        &            &           &        &           &         & 25  &  26 &        &     &   27   &        &     &   31   &   32   &           &              &           \\
+\hline
+$\langle$statement\_add$\rangle$  &  33   &     &        &   34   &       &       &         &   33  &         &    33    &     &     &         &      &      &     &        &            &           &        &           &         & 33  &  33 &        &     &   33   &        &     &   33   &   33   &           &              &           \\
+\hline
+$\langle$ret$\rangle$            &       &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &   35   &        &     &        &        &           &              &           \\
+\hline
+$\langle$expr\_opt$\rangle$       &       & 37  &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &   36   &        &           &              &           \\
+\hline
+$\langle$while$\rangle$          &       &     &        &        &       &       &         &       &         &    38    &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$if$\rangle$             &       &     &        &        &       &       &         &   39  &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$body\_branch$\rangle$    &       & 40  &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &   41   &        &           &              &           \\
+\hline
+$\langle$else$\rangle$           &  43   &     &        &   43   &       &       &   42    &   43  &         &    43    &     &     &         &      &      &     &        &            &           &        &           &         & 43  &  43 &        &     &   43   &        &     &   43   &   43   &           &              &           \\
+\hline
+$\langle$else\_choose$\rangle$    &       & 45  &        &        &       &       &         &   44  &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &   45   &        &           &              &           \\
+\hline
+$\langle$call$\rangle$           &  46   &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$args$\rangle$           &       &     &        &        &       &       &         &       &         &          &     &     &         &      &  48  &     &        &            &           &        &           &         &     &     &        &     &        &        &     &   47   &        &           &              &           \\
+\hline
+$\langle$args\_add$\rangle$       &       &     &        &        &       &       &         &       &         &          &     &  49 &         &      &  50  &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$for$\rangle$            &       &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &   51   &           &              &           \\
+\hline
+$\langle$for\_choose$\rangle$     &  52   & 53  &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$for\_inline$\rangle$     &  54   &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$for\_more$\rangle$       &       & 55  &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$step$\rangle$           &       & 59  &        &        &       &   59  &         &   59  &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &     58    \\
+\hline
+$\langle$range$\rangle$          &       &     &        &        &       &       &         &       &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &    56     &      57      &           \\
+\hline
+$\langle$guards$\rangle$         &       &     &        &        &       &   61  &         &   60  &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+$\langle$guard\_eol$\rangle$      &       &     &        &   63   &       &       &         &   62  &         &          &     &     &         &      &      &     &        &            &           &        &           &         &     &     &        &     &        &        &     &        &        &           &              &           \\
+\hline
+\end{tabular}%
+}
+
+\subsection{Precedenční analýza}
+
+Kdykoliv parser narazí v gramatice na \texttt{<expr>}, zavolá \texttt{expression()}. Ten zpracuje celý výraz a vrátí podstrom AST.
+\texttt{expression()} má zásobník. Pro vrchní terminál na zásobníku a aktuální token se podívá do precedenční tabulky, která řekne, jestli token přidat na zásobník (shift), nebo zredukovat vrchol zásobníku (reduce). Při reduce vznikne uzel AST.
+Token, který do výrazu nepatří, např. \texttt{EOL}, se bere jako \$, tedy konec výrazu. Stejně se berou \texttt{to/until/by} za operandem a \texttt{)}, když na zásobníku už nic neotevřelo závorku (konec argumentu volání).
+Když přijde \texttt{IDENT} a za ním \texttt{(}, tak se volá \texttt{parse\_call()}. Ten zpracuje argumenty přes další \texttt{expression()} a výsledek se na zásobník vloží jako hotový výraz.
+Když přijde \texttt{if} a za ním výraz, tak se volá \texttt{parse\_if()} (CONTROL).
+
+\subsection{Precedenční tabulka}
+
+{\scriptsize
+\begin{tabular}{|l|c|c|c|c|c|c|c|c|c|c|c|} 
+\hline
+            &    U   &    MD    &  AS   &   REL   &  EQ   &   AND  &   OR  &    (   &    )   &    i    &   \$\\
+\hline
+unary !+-    &  $<$ & $>$   &    $>$   &    $>$    &   $>$    &   $>$   &    $>$    &   $<$    &   $>$   &    $<$   &    $>$    \\ 
+\hline      
+*/           &  $<$    &   $>$    &   $>$     &  $>$  &    $>$    &   $>$   &    $>$   &    $<$   &    $>$   &    $<$   &    $>$\\
+\hline
+binary +- ++ &  $<$    &   $<$   &    $>$  &     $>$  &     $>$    &   $>$    &   $>$   &    $<$   &    $>$   &    $<$    &   $>$\\
+\hline
+$<$ $<$= $>$ $>$=    &  $<$    &   $<$&       $<$  &        &     $>$   &    $>$   &    $>$  &     $<$   &    $>$   &    $<$&       $>$ \\      
+\hline
+== !=        &  $<$   &    $<$    &   $<$&       $<$&       &        $>$&       $>$&       $<$&       $>$&       $<$&       $>$\\   
+\hline
+\&\&           &  $<$&       $<$&       $<$&       $<$&       $<$&       $>$&       $>$&       $<$&       $>$&       $<$&       $>$\\
+\hline
+\texttt{||}           &  $<$&       $<$&       $<$&       $<$&       $<$&       $<$&       $>$&       $<$&       $>$&       $<$&       $>$\\
+\hline
+(            &  $<$&       $<$       &$<$&       $<$&       $<$&       $<$&       $<$&       $<$&       =&       $<$&        \\
+\hline
+)            &          &$>$&       $>$&       $>$&       $>$&       $>$&       $>$&               &$>$&               &$>$\\       
+\hline
+i            &          &$>$&       $>$&       $>$&       $>$&       $>$&       $>$&               &$>$&               &$>$\\
+\hline
+\$            &  $<$&       $<$&       $<$&       $<$&       $<$&       $<$&       $<$&       $<$&               &$<$&       OK\\
+\hline
+\end{tabular}
+}
+\begin{itemize}
+    \item unární !+-       = U
+    \item */              = MD
+    \item binární +- ++    = AS
+    \item $<$ $<$= $>$ $>$=       = REL
+    \item == !=           = EQ
+    \item \&\&              = AND
+    \item \texttt{||}              = OR          
+
+    \item $>$   = redukce
+    \item $<$   = přidat na zásobník
+    \item prázdná buňka    = chyba 2
+    \item =   = patří k sobě
+    \item i   = identifikátor nebo literál (int, double, string, true, false)
+    \item \$   = konec výrazu / dno zásobníku
+    \item OK  = úspěšně zpracovaný výraz
+
+    \item řádky   = vrchol zásobníku
+    \item sloupce = příchozí token
+    \item + / -   = je unární, když před ním není operand nebo \texttt{)}, jinak je binární.
+    \item E       = je už redukovaný výraz a při hledání je přeskočen
+    \item FUNEXP  = volání funkce se řeší mimo tabulku
+\end{itemize}
+
+\subsection{AST}
+
+Každý uzel ve stromu má \texttt{kind}, který určuje jeho typ, např. \texttt{NODE\_FOR}.
+Seznamy jsou propojeny pomocí \texttt{next}, např. funkce.
+Přes \texttt{alloc\_next} jsou všechny uzly spojené do seznamu, jak se postupně vytvářely, pro lepší uvolňování při chybě nebo na konci programu pomocí \texttt{ast\_free\_all()}.
+
+
+\subsection{Tabulka symbolů a sémantická analýza}
+\begin{itemize}
+    \item \texttt{hashtable.c/.h} – implementace hashovací tabulky sloužící jako základní datová struktura pro ukládání symbolů. Tabulka ukládá dvojice klíč–hodnota, přičemž klíčem je řetězec a hodnotou ukazatel na uložená data. Pro výpočet hash hodnoty využívá algoritmus djb2. Kolize řeší lineárním prohledáváním, při kterém hledá další volnou pozici v tabulce. Při dosažení určitého zaplnění se tabulka automaticky zvětšuje a uložené položky se znovu rozmístí podle jejich hash hodnot. Implementace poskytuje operace pro vytvoření tabulky, vložení položky, vyhledání hodnoty a uvolnění tabulky.
+    \item \texttt{symtable.c/.h} – tabulka symbolů pracující nad hashovací tabulkou, která ukládá záznamy o funkcích (včetně vestavěných registrovaných přes \texttt{add\_builtins()}) a pomocí zásobníku rámců (\texttt{Scope}) spravuje lokální proměnné ve vnořených blocích (\texttt{symtable\_push\_scope()}, \texttt{symtable\_pop\_scope()}). Při vyhledávání (\texttt{symtable\_lookup\_var()}) podporuje překrývání proměnných, při deklaraci (\texttt{symtable\_declare\_var()}) jim generuje unikátní jména (\texttt{unique\_name}) pro generátor kódu a umí dočasně odkládat aktivní rámce při vnořené analýze (\texttt{symtable\_detach\_scopes()}).
+    \item \texttt{semantic.c/.h} – dvouprůchodová sémantická analýza AST spouštěná funkcí \texttt{semantic\_analysis()}. V prvním průchodu funkce \texttt{collect\_functions()} nasbírá hlavičky uživatelských funkcí (\texttt{symtable\_declare\_func()}) a \texttt{check\_main()} ověří vstupní funkci \texttt{@main}; ve druhém průchodu \texttt{analyze\_function()} rekurzivně kontroluje příkazy a výrazy (\texttt{check\_statement()}, \texttt{check\_expr()}), přičemž neanalyzované funkce bez explicitního návratového typu vyhodnocuje na vyžádání (\texttt{check\_call()}). Funkce \texttt{is\_assignable()} zajišťuje implicitní konverzi \texttt{Int} $\rightarrow$ \texttt{Double}.
+\end{itemize}
+\subsection{Generátor}
+
+Modul \texttt{generator.c/.h} prochází AST a vypisuje z něj kód IFJcode26 na standardní výstup. Strom zpracovává jedna rekurzivní funkce \texttt{code()}, která se podle druhu uzlu rozhodne, jaké instrukce vypsat. Funkce \texttt{ifj\_code()} na začátku vypíše hlavičku, tři globální proměnné \texttt{GF@\$x}, \texttt{GF@\$y}, \texttt{GF@\$z} pro pomocné hodnoty a zavolání \texttt{@main}. Potom vypíše všechny funkce uživatele a na konec vestavěné funkce.
+
+\begin{itemize}
+  \item \texttt{Výrazy:} Výrazy se počítají pomocí zásobníku. Například u \texttt{a + b} generátor nejdřív vloží na zásobník \texttt{a}, potom \texttt{b} a nakonec vypíše \texttt{ADDS}, která obě hodnoty vezme a vloží zpět jejich součet. Výsledek každého výrazu tedy vždy skončí na zásobníku. Díky tomu může být volání funkce součástí výrazu (\texttt{FUNEXP}), protože funkce svůj výsledek také nechá na zásobníku. U operátorů \texttt{\&\&} a \texttt{||} (\texttt{BOOLTHEN}) se pravá strana nemusí počítat vždy. Když je u \texttt{a \&\& b} hodnota \texttt{a} nepravda, je výsledek nepravda a \texttt{b} se vůbec nevyhodnotí. To generátor řeší skokem (\texttt{JUMPIFEQS}) přes výpočet pravé strany.
+  \item \texttt{Konverze:} Jazyk dovoluje použít celé číslo (\texttt{Int}) tam, kde se čeká desetinné (\texttt{Double}), například \texttt{1 + 2.5}. Instrukce ale potřebují obě hodnoty stejného typu, a proto generátor před operací změní \texttt{Int} na \texttt{Double} instrukcí \texttt{INT2FLOATS}. Stejně to dělá při přiřazení \texttt{Int} do proměnné typu \texttt{Double}, u \texttt{return} a u argumentů volání.
+  \item \texttt{Volání funkcí:} Argumenty se nejdřív vypočítají a uloží na zásobník. Pak se vytvoří nový rámec a hodnoty se do něj vyberou jako \texttt{TF@\$1}, \texttt{TF@\$2} a tak dále. Volaná funkce si je zkopíruje do svých proměnných a výsledek nechá na zásobníku.
+  \item \texttt{Proměnné:} Každá proměnná dostane vlastní číslo a v kódu se jmenuje \texttt{LF@\$v<číslo>}. Generátor si proměnné pamatuje v poli a po konci bloku je zapomene. Všechny \texttt{DEFVAR} píšeme na začátek funkce, protože stejnou proměnnou nelze definovat dvakrát a \texttt{DEFVAR} uvnitř cyklu by se opakoval.
+  \item \texttt{Návratová hodnota:} Funkce vrací hodnotu svého posledního příkazu, takže ji generátor u posledního příkazu nezahodí, ale nechá na zásobníku. Pozná to podle parametru \texttt{is\_last}. Stejně se chová \texttt{if} použitý jako výraz: hodnota větve, která se provedla, zůstane na zásobníku.
+  \item \texttt{Řízení toku:} Pro \texttt{if}, \texttt{while} a \texttt{for} generátor vypisuje návěští (\texttt{LABEL}) a skoky (\texttt{JUMP}). Každé návěští má číslo, aby se návěští dvou různých konstrukcí nepletla. U \texttt{if} se vyhodnotí podmínka a když neplatí, skočí se na větev \texttt{else}. Cyklus \texttt{while} se po každém průchodu vrací skokem na začátek, dokud podmínka platí. U cyklu \texttt{for} (\texttt{CONTROL}) se začátek, konec a krok spočítají jen jednou před cyklem a uloží do skrytých proměnných. Když je krok nula, program skončí s chybou 40. V každém průchodu se pak porovná proměnná cyklu s koncem, provede se tělo a přičte se krok. Pokud za cyklem stojí podmínky, tělo se při jejich nesplnění přeskočí, ale krok se přičte.
+\end{itemize}
+
+\subsection{Vestavěné funkce (\texttt{builtin})}
+
+Modul \texttt{builtin.c/.h} vypisuje vestavěné funkce jazyka přímo v IFJcode26. Volají se stejně jako funkce uživatele: parametry jsou v \texttt{LF@\$1}, \texttt{LF@\$2} a výsledek se vrací na zásobníku. Čtecí funkce používají instrukci \texttt{READ} a při chybě vrací \texttt{0}, jen \texttt{readBoolean} vrací \texttt{false}. Funkce \texttt{ord} a \texttt{subStr} kontrolují meze podle zadání a \texttt{subStr} při špatných mezích skončí s kódem 40.
+
+\subsection{Správa chyb a uvolňování zdrojů}
+Při odhalení lexikální, syntaktické, sémantické či interní chyby předává překladač řízení modulu \texttt{error}, který na standardní chybový výstup vypíše diagnostické hlášení s číslem řádku. Následně zavolá modul \texttt{cleanup}, jenž bezpečně uvolní veškeré dynamicky alokované struktury a ukončí běh programu s příslušným návratovým kódem.
+\section{Využití prostředků AI}
+
+Při vývoji projektu byly využity nástroje umělé inteligence (\textbf{Claude} a \textbf{Google Gemini}). Vzužití spočívalo v konzultaci nejasností v zadání, tvorbě testovacích vstupů, psaní menších programů ve Scale pro ověření chování jazyka a doplňování některých komentářů v kódu..
+
+\section{Závěr}
+Výsledkem projektu je překladač jazyka IFJ26 do cílového kódu IFJcode26, který pokrývá lexikální, syntaktickou i sémantickou analýzu včetně generování výsledného kódu. Správnost implementace byla průběžně ověřována sadou testů.
+
+\end{document}
