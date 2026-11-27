@@ -11,7 +11,18 @@
 #include <stdlib.h>
 
 static AstNode *all_nodes = NULL;
+#include "ast.h"
+#include "error.h"
+#include <stdio.h>
+#include <stdlib.h>
 
+static AstNode *all_nodes = NULL;
+
+/**
+ * @brief Allocating new memory for node.
+ * @param kind kind of node
+ * @param line current line
+ */
 AstNode *ast_new_node(NodeKind kind, int line) {
   AstNode *node = calloc(1, sizeof(AstNode));
   if (node == NULL) {
@@ -25,6 +36,10 @@ AstNode *ast_new_node(NodeKind kind, int line) {
   return node;
 }
 
+/**
+ * @brief Free all allocatede memmory.
+ *
+ */
 void ast_free_all(void) {
   AstNode *next = NULL;
   AstNode *node = all_nodes;

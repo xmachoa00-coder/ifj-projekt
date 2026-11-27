@@ -14,4 +14,5 @@ void cleanup_all(void) {
 
   ast_free_all();
   cleanup_symtable();
+  scanner_cleanup();
 }

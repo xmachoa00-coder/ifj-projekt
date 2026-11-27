@@ -220,11 +220,21 @@ static PrecSymbol top_terminal(const Stack *s) {
   return P_DOLLAR;
 }
 
+/**
+ * @brief Checkin if is current symbol binary
+ * @param symbol current symbol
+ * @return tru or false
+ */
 static bool is_binary(PrecSymbol symbol) {
   return symbol == P_AND || symbol == P_AS || symbol == P_EQ ||
          symbol == P_MD || symbol == P_OR || symbol == P_REL;
 }
 
+/**
+ * @brief Comverting token to operator.
+ * @param token Current token
+ * @return operator kind
+ */
 static OpKind token_to_op(Token token) {
   switch (token.type) {
   case TOKEN_PLUS:
@@ -272,6 +282,12 @@ static OpKind token_to_op(Token token) {
   }
 }
 
+/**
+ * @brief Reducing iperatosr on stack.
+ * @param s current stack
+ * @param line current line
+ *
+ */
 static void reduce(Stack *s, int line) {
   StackItem top = s->items[s->count - 1];
   StackItem below = s->items[s->count - 2];
@@ -369,6 +385,12 @@ static void reduce(Stack *s, int line) {
   error_exit(ERR_SYNTAX, line, "Wrong expression(reduce).");
 }
 
+/**
+ * @brief Checking expected token
+ * @param current current token
+ * @param token expected token
+ *
+ */
 static void expect_token(Token *current, TokenType token) {
   if (current->type != token) {
     error_exit(ERR_SYNTAX, current->line, "Not expected token.");
@@ -376,6 +398,11 @@ static void expect_token(Token *current, TokenType token) {
   *current = get_next_token();
 }
 
+/**
+ * @brief Creating node of call
+ * @param current current token
+ * @return node of call
+ */
 static AstNode *parse_call(Token *current) {
   AstNode *list = NULL;
   AstNode *last;
@@ -407,6 +434,11 @@ static AstNode *parse_call(Token *current) {
   return func;
 }
 
+/**
+ * @brief Main function where everithing is desidet
+ * @param current current token
+ * @return node of expression
+ */
 AstNode *expression(Token *current) {
   if (current->type == TOKEN_KW_IF) {
     return parse_if();

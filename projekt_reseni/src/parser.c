@@ -416,7 +416,7 @@ static AstNode *param(void) {
           break;
         }
         error_exit(ERR_SYNTAX, currentT.line,
-                   "Comma must by followed by new line.");
+                   "Comma must be followed by new line.");
       }
       last->next = param_one();
       last = last->next;
@@ -482,7 +482,10 @@ static AstNode *program(void) {
   expect(TOKEN_EOF);
   return pro;
 }
-
+/**
+ * @brief Main fonction whitch is called in main.c
+ * @return full AST
+ */
 AstNode *parse(void) {
   advance();
   return program();

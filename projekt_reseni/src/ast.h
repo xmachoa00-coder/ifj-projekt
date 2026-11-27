@@ -225,8 +225,6 @@ typedef struct AstNode {
       bool until;
     } range;
 
-    // TODO: extended functions
-
   } data;
 
 } AstNode;
