@@ -8,6 +8,7 @@
 #include "cleanup.h"
 #include "ast.h"
 #include "symtable.h"
+#include "scanner.h"
 #include <stdio.h>
 
 void cleanup_all(void) {

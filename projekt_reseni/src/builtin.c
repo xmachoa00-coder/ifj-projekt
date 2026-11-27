@@ -1,3 +1,10 @@
+ /*
+ * Project: IFJ26 compiler
+ * File: builtin.c
+ * Description: Builtin function
+ * Authors: Marie Patermannová (xpaterm00)
+ */
+
 #include "generator.h"
 #include <stdio.h>
 /* Generates the built-in function print(value: Any): Unit

@@ -1,3 +1,9 @@
+ /*
+ * Project: IFJ26 compiler
+ * File: generator.c
+ * Description: Generator
+ * Authors: Marie Patermannová (xpaterm00)
+ */
 #include "ast.h"
 #include "builtin.h"
 #include <stdbool.h>
