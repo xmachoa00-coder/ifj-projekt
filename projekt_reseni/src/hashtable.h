@@ -1,4 +1,3 @@
-
 /*
  * Project: IFJ26 compiler
  * File: hashtable.h
@@ -18,7 +17,7 @@
 typedef struct HashTable HashTable;
 
 /**
- * @brief Creates an empty hash table with the given initial bucket count.
+ * @brief Creates an empty hash table with the given initial capacity.
  */
 HashTable *ht_create(size_t initial_capacity);
 
