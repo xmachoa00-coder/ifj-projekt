@@ -34,7 +34,6 @@ typedef struct {
   TokenType type;
 } Keyword;
 
-
 static const Keyword keywords[] = {
     {"def", TOKEN_KW_DEF},         {"val", TOKEN_KW_VAL},
     {"var", TOKEN_KW_VAR},         {"import", TOKEN_KW_IMPORT},

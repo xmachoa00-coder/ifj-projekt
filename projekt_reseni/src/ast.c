@@ -11,6 +11,12 @@
 #include <stdlib.h>
 
 static AstNode *all_nodes = NULL;
+#include "ast.h"
+#include "error.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+static AstNode *all_nodes = NULL;
 
 /**
  * @brief Allocating new memory for node.

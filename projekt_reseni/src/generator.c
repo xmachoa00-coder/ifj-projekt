@@ -1,7 +1,7 @@
-#include "builtin.h"
 #include "ast.h"
-#include <stdio.h>
+#include "builtin.h"
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -109,10 +109,10 @@ static int count_vars(AstNode *n){
         c = count_vars(n->data.for_stmt.body) + 3;
         break;
 
-    default:
-        break;
-    }
-    return c;
+  default:
+    break;
+  }
+  return c;
 }
 
 /* Declaration: code() calls itself */
@@ -279,102 +279,96 @@ void code(AstNode *node, bool is_last){
                 printf("INT2FLOATS\n");
             }
 
-            printf("MULS\n");
-            break;
+      printf("MULS\n");
+      break;
 
-        case OP_EQ:
-            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
-            {
-                printf("POPS GF@$x\n");
-                printf("INT2FLOATS\n");
-                printf("PUSHS GF@$x\n");
-            }
-            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
-            {
-                printf("INT2FLOATS\n");
-            }
+    case OP_EQ:
+      if (node->data.binary_op.valL->data_type == TYPE_INT &&
+          node->data.binary_op.valR->data_type == TYPE_DOUBLE) {
+        printf("POPS GF@$x\n");
+        printf("INT2FLOATS\n");
+        printf("PUSHS GF@$x\n");
+      } else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) &&
+                 (node->data.binary_op.valR->data_type == TYPE_INT)) {
+        printf("INT2FLOATS\n");
+      }
 
-            printf("EQS\n");
-            break;
+      printf("EQS\n");
+      break;
 
-        case OP_GE:
-            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
-            {
-                printf("POPS GF@$x\n");
-                printf("INT2FLOATS\n");
-                printf("PUSHS GF@$x\n");
-            }
-            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
-            {
-                printf("INT2FLOATS\n");
-            }
-            printf("LTS\n");
-            printf("NOTS\n");
-            break;
+    case OP_GE:
+      if (node->data.binary_op.valL->data_type == TYPE_INT &&
+          node->data.binary_op.valR->data_type == TYPE_DOUBLE) {
+        printf("POPS GF@$x\n");
+        printf("INT2FLOATS\n");
+        printf("PUSHS GF@$x\n");
+      } else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) &&
+                 (node->data.binary_op.valR->data_type == TYPE_INT)) {
+        printf("INT2FLOATS\n");
+      }
+      printf("LTS\n");
+      printf("NOTS\n");
+      break;
 
-        case OP_GT:
-            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
-            {
-                printf("POPS GF@$x\n");
-                printf("INT2FLOATS\n");
-                printf("PUSHS GF@$x\n");
-            }
-            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
-            {
-                printf("INT2FLOATS\n");
-            }
-            printf("GTS\n");
-            break;
-            
-        case OP_LE:
-            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
-            {
-                printf("POPS GF@$x\n");
-                printf("INT2FLOATS\n");
-                printf("PUSHS GF@$x\n");
-            }
-            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
-            {
-                printf("INT2FLOATS\n");
-            }
-            printf("GTS\n");
-            printf("NOTS\n");
-            break;
+    case OP_GT:
+      if (node->data.binary_op.valL->data_type == TYPE_INT &&
+          node->data.binary_op.valR->data_type == TYPE_DOUBLE) {
+        printf("POPS GF@$x\n");
+        printf("INT2FLOATS\n");
+        printf("PUSHS GF@$x\n");
+      } else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) &&
+                 (node->data.binary_op.valR->data_type == TYPE_INT)) {
+        printf("INT2FLOATS\n");
+      }
+      printf("GTS\n");
+      break;
 
-        case OP_LT:
-            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
-            {
-                printf("POPS GF@$x\n");
-                printf("INT2FLOATS\n");
-                printf("PUSHS GF@$x\n");
-            }
-            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
-            {
-                printf("INT2FLOATS\n");
-            }
-            printf("LTS\n");
-            break;
-        
-        case OP_NE:
-            if (node->data.binary_op.valL->data_type == TYPE_INT && node->data.binary_op.valR->data_type == TYPE_DOUBLE)
-            {
-                printf("POPS GF@$x\n");
-                printf("INT2FLOATS\n");
-                printf("PUSHS GF@$x\n");
-            }
-            else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) && (node->data.binary_op.valR->data_type == TYPE_INT))
-            {
-                printf("INT2FLOATS\n");
-            }
-            printf("EQS\n");
-            printf("NOTS\n");
-            break;
+    case OP_LE:
+      if (node->data.binary_op.valL->data_type == TYPE_INT &&
+          node->data.binary_op.valR->data_type == TYPE_DOUBLE) {
+        printf("POPS GF@$x\n");
+        printf("INT2FLOATS\n");
+        printf("PUSHS GF@$x\n");
+      } else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) &&
+                 (node->data.binary_op.valR->data_type == TYPE_INT)) {
+        printf("INT2FLOATS\n");
+      }
+      printf("GTS\n");
+      printf("NOTS\n");
+      break;
 
-        default:
-            gen_error("unknown binary operator");
-            break;
-        }
-        break;
+    case OP_LT:
+      if (node->data.binary_op.valL->data_type == TYPE_INT &&
+          node->data.binary_op.valR->data_type == TYPE_DOUBLE) {
+        printf("POPS GF@$x\n");
+        printf("INT2FLOATS\n");
+        printf("PUSHS GF@$x\n");
+      } else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) &&
+                 (node->data.binary_op.valR->data_type == TYPE_INT)) {
+        printf("INT2FLOATS\n");
+      }
+      printf("LTS\n");
+      break;
+
+    case OP_NE:
+      if (node->data.binary_op.valL->data_type == TYPE_INT &&
+          node->data.binary_op.valR->data_type == TYPE_DOUBLE) {
+        printf("POPS GF@$x\n");
+        printf("INT2FLOATS\n");
+        printf("PUSHS GF@$x\n");
+      } else if ((node->data.binary_op.valL->data_type == TYPE_DOUBLE) &&
+                 (node->data.binary_op.valR->data_type == TYPE_INT)) {
+        printf("INT2FLOATS\n");
+      }
+      printf("EQS\n");
+      printf("NOTS\n");
+      break;
+
+    default:
+      gen_error("unknown binary operator");
+      break;
+    }
+    break;
 
     /* unary operators:  -x  and  !x */
     case NODE_UNARY_OP:
@@ -392,18 +386,18 @@ void code(AstNode *node, bool is_last){
                     printf("PUSHS float@0x0p+0\n");
                     break;
 
-                default:
-                    gen_error("unary minus on unsupported type");
-                    break;
-                }
-                code(node->data.unary_op.val, false);
-                printf("SUBS\n");
-                break;
-            
-            case OP_NOT:
-                code(node->data.unary_op.val, false);
-                printf("NOTS\n");
-                break;
+      default:
+        gen_error("unary minus on unsupported type");
+        break;
+      }
+      code(node->data.unary_op.val, false);
+      printf("SUBS\n");
+      break;
+
+    case OP_NOT:
+      code(node->data.unary_op.val, false);
+      printf("NOTS\n");
+      break;
 
             default:
                 gen_error("unknown unary operator");
@@ -480,13 +474,13 @@ void code(AstNode *node, bool is_last){
         break;
     }
 
-    case NODE_UNIT_LIT:
-        printf("PUSHS nil@nil\n");
-        break;
+  case NODE_UNIT_LIT:
+    printf("PUSHS nil@nil\n");
+    break;
 
-    case NODE_BOOL_LIT:
-        printf("PUSHS bool@%s\n", node->data.bool_lit.val ? "true" : "false");
-        break;
+  case NODE_BOOL_LIT:
+    printf("PUSHS bool@%s\n", node->data.bool_lit.val ? "true" : "false");
+    break;
 
     /* variable definition:  val/var name = value */
     case NODE_VAR_DEF:{
@@ -764,9 +758,9 @@ void code(AstNode *node, bool is_last){
         printf("RETURN\n");
         break;
 
-    default:
-        fprintf(stderr, "generator: unknown kind type (kind=%d)\n", node->kind);
-        gen_error("unknown kind type");
-        break;
-    }
+  default:
+    fprintf(stderr, "generator: unknown kind type (kind=%d)\n", node->kind);
+    gen_error("unknown kind type");
+    break;
+  }
 }
